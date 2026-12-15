@@ -121,5 +121,18 @@ const textOn=h=>{const[r,g,b]=hexRgb(h);return(.299*r+.587*g+.114*b)/255>.62?'#1
 const mix=(h,w,t)=>rgbHex(hexRgb(h).map((v,i)=>v+(hexRgb(w)[i]-v)*t));
 
 
+
+// ---------- the daily drop, day number and scoring ----------
+// Each day's colour drops at the same surprise time for everyone, between 09:00 and 14:59 UK time,
+// so there is daylight left to find it even in winter.
+function dropTime(key){const n=mixh(hash('dapple:drop:'+key))%(6*60);return{h:9+Math.floor(n/60),m:n%60}}
+function dropDate(key){const[y,mo,d]=key.split('-').map(Number),t=dropTime(key);return new Date(y,mo-1,d,t.h,t.m)}
+// Dapple #1 is 15 December 2026, the day it went live.
+function dayNumber(key){const[y,m,d]=key.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,15))/864e5)+1}
+// Match score out of 100, from how much of the photo is the day's colour.
+// 4% of the photo (the minimum to count) scores 60; a quarter of the photo or more scores 100.
+function matchScore(coverage){const c=+coverage||0;if(c>=0.04)return Math.min(100,Math.round(60+40*Math.sqrt(Math.min(1,(c-0.04)/0.21))));return Math.max(1,Math.round(c/0.04*59))}
+const QUICK_MINUTES=30;
+const FEMOJI={red:'🟥',orange:'🟧',yellow:'🟨',green:'🟩',blue:'🟦',purple:'🟪',pink:'🩷',brown:'🟫',white:'⬜',grey:'🩶'};
 const colourById=id=>P.find(p=>p.id===id)||P[0];
-export {P,FAM,FLAB,FSW,esc,keyOf,colourFor,colourById,match,textOn,mix,hexRgb};
+export {P,FAM,FLAB,FSW,esc,keyOf,colourFor,colourById,match,textOn,mix,hexRgb,dropTime,dropDate,dayNumber,matchScore,QUICK_MINUTES,FEMOJI};

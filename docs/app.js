@@ -1,4 +1,4 @@
-import { FAM, FLAB, FSW, esc, keyOf, colourFor, colourById, match, textOn, mix } from './colour.js';
+import { FAM, FLAB, FSW, esc, keyOf, colourFor, colourById, match, textOn, mix, dropDate, dayNumber, matchScore, QUICK_MINUTES, FEMOJI } from './colour.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const $ = (id) => document.getElementById(id);
@@ -134,23 +134,60 @@ function streak() {
   let n = 0; while (s.has(keyOf(c))) { n++; c.setDate(c.getDate() - 1); }
   return n;
 }
+const isQuick = (day, iso) => { const t = new Date(iso) - dropDate(day); return t >= 0 && t <= QUICK_MINUTES * 60e3; };
+function revealedToday() { try { return localStorage.getItem('dapple.revealed') === today; } catch { return true; } }
+let dropTimer = null;
 function renderToday() {
   today = keyOf(new Date()); colour = colourFor(today); applyTheme();
   const on = textOn(colour.hex), st = document.documentElement.style;
   st.setProperty('--c', colour.hex); st.setProperty('--on', on);
+  const mine = posts.find((p) => p.day === today), n = streak();
+  $('streak').hidden = !n; $('streak').innerHTML = `<b>${n}</b> ${n === 1 ? 'day' : 'days'} in a row`;
+
+  // Before the drop: a mystery card. After it: tap to reveal (once a day), then the colour card.
+  const dropped = new Date() >= dropDate(today);
+  const showMystery = !mine && (!dropped || !revealedToday());
+  $('mystery').hidden = !showMystery; $('chip').hidden = showMystery;
+  $('mdate').textContent = prettyDate(today); $('mnum').textContent = 'Dapple #' + dayNumber(today);
+  $('mtitle').textContent = dropped ? "Today's colour is here" : "Today's colour drops soon";
+  $('mtext').textContent = dropped ? 'Everyone got it at the same moment. Ready?' : 'It drops at a surprise time between 9am and 3pm, the same moment for everyone.';
+  $('revealBtn').hidden = !dropped;
+  clearTimeout(dropTimer);
+  if (!dropped) dropTimer = setTimeout(renderToday, Math.min(dropDate(today) - new Date() + 500, 2 ** 31 - 1));
+
+  $('dnum').textContent = 'Dapple #' + dayNumber(today);
   $('date').textContent = prettyDate(today); $('cname').textContent = colour.name; $('chint').textContent = colour.hint;
   $('cfam').textContent = FLAB[colour.family]; $('chex').textContent = colour.hex;
   $('tints').innerHTML = strip([mix(colour.hex, '#FFFFFF', 0.55), mix(colour.hex, '#FFFFFF', 0.3), colour.hex, mix(colour.hex, '#000000', 0.25), mix(colour.hex, '#000000', 0.45)]);
   $('shoot').style.background = colour.hex; $('shoot').style.color = on;
-  const mine = posts.find((p) => p.day === today), n = streak();
-  $('streak').hidden = !n; $('streak').innerHTML = `<b>${n}</b> ${n === 1 ? 'day' : 'days'} in a row`;
-  $('todo').hidden = !!mine; $('done').hidden = !mine; $('chip').classList.toggle('small', !!mine);
+  const quickLeft = dropped && new Date() - dropDate(today) <= QUICK_MINUTES * 60e3;
+  $('todoNote').textContent = quickLeft ? 'A patch of it in the frame is enough. Find it within 30 minutes of the drop for a Quick find.' : 'A patch of it in the frame is enough. You have until midnight.';
+  $('todo').hidden = showMystery || !!mine; $('done').hidden = !mine; $('chip').classList.toggle('small', !!mine);
   if (mine) {
     $('dphoto').src = mine.url; $('dstrip').innerHTML = strip([colour.hex, ...(mine.palette || []).map(safeColour)]);
     $('dtitle').textContent = 'Found at ' + timeOf(mine.created_at);
     $('dleaf').hidden = !mine.nature; $('dleaf').innerHTML = LEAF + 'In nature';
+    $('dscore').textContent = 'Match ' + matchScore(mine.coverage);
+    $('dquick').hidden = !isQuick(today, mine.created_at);
   }
 }
+$('revealBtn').onclick = () => {
+  try { localStorage.setItem('dapple.revealed', today); } catch {}
+  const m = $('mystery'); m.classList.add('peel');
+  setTimeout(() => { m.classList.remove('peel'); renderToday(); $('chip').classList.remove('pop'); void $('chip').offsetWidth; $('chip').classList.add('pop'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
+};
+
+// A Wordle-style result: no photo, just the colour, score and the week's squares.
+$('shareResult').onclick = async () => {
+  const mine = posts.find((p) => p.day === today); if (!mine) return;
+  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = keyOf(d); const p = posts.find((x) => x.day === k); return p ? FEMOJI[colourById(p.colour_id).family] : '▫️'; }).join('');
+  const bits = ['Match ' + matchScore(mine.coverage)];
+  if (isQuick(today, mine.created_at)) bits.push('Quick find');
+  if (mine.nature) bits.push('found in nature');
+  const text = `Dapple #${dayNumber(today)} ${FEMOJI[colour.family]} ${colour.name}\n${bits.join(' · ')}\n${week}\n${location.origin}${location.pathname}`;
+  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Result copied. Paste it anywhere.'); } }
+  catch (e) { if (e?.name !== 'AbortError') toast('Could not share just now.'); }
+};
 
 // ---------- taking a photo ----------
 function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('That photo could not be opened. Try taking it again.')); im.src = u; }); }
@@ -180,7 +217,7 @@ function showResult() {
   $('result').innerHTML = `<img class="photo pop" style="border-radius:22px" src="${url}" alt="Your photo">
   <div class="strip" style="height:16px">${strip(res.palette)}</div>
   ${res.matched ? `<h2>Found it. That's ${esc(colour.name)}.</h2>
-    <p class="muted">About ${Math.max(1, Math.round(res.coverage * 100))}% of your photo is today's colour.</p>`
+    <p class="muted">Match score <b style="color:var(--ink)">${matchScore(res.coverage)}</b> out of 100${isQuick(today, new Date().toISOString()) ? ', and it counts as a Quick find' : ''}.</p>`
   : `<h2>Not quite ${esc(colour.name)} yet</h2>
     <div class="row muted" style="font-size:15px;flex-wrap:wrap"><span class="sw" style="background:${esc(res.closest)}"></span>closest we saw
     <span class="sw" style="background:${colour.hex}"></span>today's colour</div>
@@ -225,7 +262,7 @@ async function loadFeed() {
     const c = colourById(p.colourId);
     return `<article class="card post" data-id="${esc(p.id)}">
       <div class="head"><span class="dot" style="background:${c.hex}"></span><span class="name">${esc(p.name)}</span>
-        ${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<button class="link" data-report style="font-size:13px;min-height:36px;padding:0 0 0 6px">Report</button>'}</div>
+        ${isQuick(day, p.at) ? '<span class="badge">Quick find</span>' : ''}${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<button class="link" data-report style="font-size:13px;min-height:36px;padding:0 0 0 6px">Report</button>'}</div>
       <img class="photo" loading="lazy" alt="${esc(p.name)}'s ${esc(c.name.toLowerCase())} find" src="${esc(p.url)}">
       <div class="rx">${p.mine
         ? `<span class="muted">${p.received.length ? 'Friends sent ' + p.received.map(esc).join(' ') : 'Your find'}</span>`
