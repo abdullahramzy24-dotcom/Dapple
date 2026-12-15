@@ -47,6 +47,8 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from friendships where a = least(x, y) and b = greatest(x, y));
 $$;
 
+grant execute on function public.are_friends(uuid, uuid) to authenticated;
+
 -- POSTS -------------------------------------------------------------------------------
 create table if not exists public.posts (
   id uuid primary key default gen_random_uuid(),
@@ -66,6 +68,8 @@ create or replace function public.has_posted(u uuid, d date)
 returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from posts where user_id = u and day = d);
 $$;
+
+grant execute on function public.has_posted(uuid, date) to authenticated;
 
 -- REACTIONS ------------------------------------------------------------------------------
 create table if not exists public.reactions (
@@ -92,8 +96,16 @@ alter table public.posts enable row level security;
 alter table public.reactions enable row level security;
 alter table public.reports enable row level security;
 
+-- What signed-in people may do at all (row level security below narrows it to their own rows).
+-- Newer Supabase projects no longer grant this automatically, so it is spelled out here.
+grant usage on schema public to anon, authenticated;
+revoke all on public.profiles, public.friendships, public.posts, public.reactions, public.reports from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, delete on public.friendships to authenticated;
+grant select, insert, update, delete on public.posts to authenticated;
+grant select, insert, update, delete on public.reactions to authenticated;
+grant insert on public.reports to authenticated;
 -- People can change only their own display name, never is_admin or their friend code.
-revoke update on public.profiles from authenticated, anon;
 grant update (display_name) on public.profiles to authenticated;
 
 drop policy if exists "profiles: read self and friends" on public.profiles;
@@ -171,7 +183,8 @@ begin
   return 'added';
 end $$;
 
-revoke execute on function public.add_friend(text) from anon;
+revoke execute on function public.add_friend(text) from public, anon;
+grant execute on function public.add_friend(text) to authenticated;
 
 -- TEST STATISTICS (admins only) -------------------------------------------------------------------
 -- Make yourself admin once: Table Editor > profiles > your row > set is_admin to true.
@@ -192,7 +205,8 @@ begin
     order by p.created_at;
 end $$;
 
-revoke execute on function public.test_stats(int) from anon;
+revoke execute on function public.test_stats(int) from public, anon;
+grant execute on function public.test_stats(int) to authenticated;
 
 -- STORAGE: private photo bucket -------------------------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

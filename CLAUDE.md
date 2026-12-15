@@ -16,7 +16,7 @@ Current stage: preparing a three-week friends test (15 to 20 people). The succes
   - `app.js`: all screens. `api.js`: Supabase calls. `mock.js`: the same calls with sample data. Keep `api.js` and `mock.js` in step.
   - `config.js`: Supabase URL and publishable key; empty means demo mode.
   - `sw.js`: offline shell. Bump `CACHE` when shipping changes so phones pick them up.
-- `supabase/schema.sql`: tables, row level security, photo storage. Safe to re-run. Tested by `supabase/tests/privacy_rules.test.sql` against a local Postgres (load `00_local_stubs.sql`, then `schema.sql`, then `01_local_grants.sql`).
+- `supabase/schema.sql`: tables, row level security, photo storage. Safe to re-run. Tested by `supabase/tests/privacy_rules.test.sql` against a local Postgres (load `00_local_stubs.sql`, then `schema.sql`; the schema grants its own table permissions).
 - Sign-in is Supabase anonymous auth with a display name. Friend codes add friends instantly, both ways.
 - Hosting: GitHub Pages: Settings > Pages > Deploy from a branch > main, /docs.
 
