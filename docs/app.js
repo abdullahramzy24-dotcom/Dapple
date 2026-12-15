@@ -14,6 +14,7 @@ const prettyDate = (k, opt) => { const [y, m, d] = k.split('-').map(Number); ret
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
+let deferredInstall = null;
 let me = null, posts = [], today = keyOf(new Date()), colour = colourFor(today), feedDay = 'today', pending = null, misses = 0;
 
 // ---------- small helpers ----------
@@ -45,15 +46,37 @@ async function boot() {
   if (m) { try { localStorage.setItem('dapple.pendingCode', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + location.search); }
   let signedIn = false;
   try { signedIn = await api.session(); } catch {}
-  if (!signedIn) { $('welcome').hidden = false; return; }
+  if (!signedIn) { showWelcome(); return; }
   await enterApp();
 }
+
+// An invite link carries the friend code after #add-. The code also goes in the join form,
+// because a home screen app (especially on iPhone) does not keep what the browser saw.
+function pendingCode() { try { return localStorage.getItem('dapple.pendingCode') || ''; } catch { return ''; } }
+function showWelcome() {
+  $('welcome').hidden = false;
+  const code = pendingCode();
+  $('joinCode').value = code;
+  const fromLinkInBrowser = code && !isStandalone();
+  $('inviteNote').hidden = !fromLinkInBrowser;
+  if (fromLinkInBrowser) {
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    $('inviteCode').textContent = code;
+    $('inviteHow').textContent = ios
+      ? 'Tap the Share button, then Add to Home Screen. Open Dapple from your home screen and put in this friend code:'
+      : 'Add Dapple to your home screen first (three dots, then Add to Home screen), open it from there and put in this friend code:';
+    $('inviteInstall').hidden = !deferredInstall;
+  }
+}
+$('inviteInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('inviteInstall').hidden = true; };
 
 $('joinForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const name = $('joinName').value.trim();
   if (!name) return;
   const b = $('joinBtn'); b.disabled = true; b.textContent = 'Setting you up...';
+  const code = $('joinCode').value.trim().toUpperCase();
+  if (code) { try { localStorage.setItem('dapple.pendingCode', code); } catch {} }
   try { await api.join(name); $('welcome').hidden = true; await enterApp(); }
   catch (e) { toast(errText(e)); b.disabled = false; b.textContent = 'Start dappling'; }
 });
@@ -63,7 +86,7 @@ async function enterApp() {
   renderToday();
   try { me = await api.me(); } catch (e) { toast(errText(e)); }
   await refreshPosts();
-  let code = null; try { code = localStorage.getItem('dapple.pendingCode'); } catch {}
+  const code = pendingCode();
   if (code) { try { localStorage.removeItem('dapple.pendingCode'); } catch {} await addFriend(code, true); }
   renderYou();
 }
@@ -246,7 +269,7 @@ $('saveName').onclick = async () => {
 };
 $('shareCode').onclick = async () => {
   const link = `${location.origin}${location.pathname}#add-${me?.friend_code}`;
-  const text = `Join me on Dapple: one colour a day, found outside. Tap to add me: ${link}`;
+  const text = `Join me on Dapple: one colour a day, found outside. Open this link, add it to your home screen, and put in my friend code ${me?.friend_code}: ${link}`;
   try { if (navigator.share) await navigator.share({ title: 'Dapple', text }); else { await navigator.clipboard.writeText(text); toast('Invite link copied.'); } }
   catch (e) { if (e?.name !== 'AbortError') toast('Your code is ' + me?.friend_code); }
 };
@@ -264,8 +287,7 @@ $('friendList').onclick = async (ev) => {
   try { await api.removeFriend(b.dataset.rm); renderYou(); } catch (e) { toast(errText(e)); }
 };
 
-let deferredInstall = null;
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); });
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); if (!$('welcome').hidden && !$('inviteNote').hidden) $('inviteInstall').hidden = false; });
 function renderInstall() {
   const card = $('installCard');
   if (isStandalone()) { card.hidden = true; return; }
