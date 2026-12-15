@@ -23,20 +23,8 @@ function openSheet(id) { $(id).classList.add('on'); document.body.style.overflow
 function closeSheet(id) { $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; }
 const errText = (e) => (navigator.onLine === false ? 'You seem to be offline. Try again when you have signal.' : e?.message || 'Something went wrong. Try again.');
 
-function drawArt() {
-  // Light through leaves: overlapping soft discs in the season's colours.
-  const today = colourFor(keyOf(new Date()));
-  const cols = [today.hex, '#8DBF45', '#F2C318', '#7FB2DE', '#D96A9B', '#C9661F'];
-  const discs = [[100, 100, 62, 0], [62, 70, 34, 1], [145, 62, 30, 2], [150, 140, 36, 3], [56, 142, 28, 4], [104, 162, 20, 5], [110, 40, 16, 1]];
-  $('welcomeArt').innerHTML = discs.map(([x, y, r, i]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${cols[i]}" opacity="${i ? 0.85 : 1}"/>`).join('');
-  $('logo').innerHTML = [[9, 10, 7, cols[0]], [17, 9, 5, '#8DBF45'], [16, 17, 6, '#F2C318'], [8, 18, 3.5, '#7FB2DE']]
-    .map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".9"/>`).join('');
-}
-
 // ---------- boot ----------
 async function boot() {
-  drawArt();
-  $('demoBanner1').hidden = $('demoBanner2').hidden = !demo;
   const m = location.hash.match(/^#add-([A-Z0-9]{6})$/i);
   if (m) { try { localStorage.setItem('dapple.pendingCode', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + location.search); }
   let signedIn = false;
