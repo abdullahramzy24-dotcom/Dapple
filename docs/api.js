@@ -48,7 +48,7 @@ export function realApi({ url, key }) {
       if (old?.photo_path) sb.storage.from('photos').remove([old.photo_path]).catch(() => {});
     },
     async feed(day) {
-      const posts = must(await sb.from('posts').select('id, user_id, day, colour_id, photo_path, nature, created_at, profiles(display_name)').eq('day', day).order('created_at'));
+      const posts = must(await sb.from('posts').select('id, user_id, day, colour_id, photo_path, nature, created_at, profiles!posts_user_id_fkey(display_name)').eq('day', day).order('created_at'));
       if (!posts.length) return [];
       const rx = must(await sb.from('reactions').select('post_id, user_id, emoji').in('post_id', posts.map((p) => p.id)));
       const u = await urls(posts.map((p) => p.photo_path));
