@@ -15,7 +15,7 @@ An installable web app: friends open a link, add it to their home screen, type t
 ## Folders
 
 ```
-web/                 the app (plain HTML, CSS and JavaScript; no build step)
+docs/                the app (plain HTML, CSS and JavaScript; no build step)
   config.js          the two Supabase values go here; empty = demo mode with sample friends
 supabase/schema.sql  database, privacy rules and photo storage (run once in Supabase)
 supabase/tests/      privacy rule tests (run against a local Postgres)
@@ -26,8 +26,8 @@ Add `?demo` to the address to see the demo with sample friends at any time.
 ## Setup
 
 1. **Supabase:** create a project (London region), run `supabase/schema.sql` in the SQL Editor, and turn on *Allow anonymous sign-ins* under Authentication.
-2. Put the Project URL and publishable (anon) key into `web/config.js`. Never put the secret / service role key here.
-3. **Hosting:** publish the `web` folder with GitHub Pages (Settings > Pages > deploy from branch).
+2. Put the Project URL and publishable (anon) key into `docs/config.js`. Never put the secret / service role key here.
+3. **Hosting:** in GitHub, Settings > Pages > Deploy from a branch > main and /docs.
 4. Open the site, join, then in Supabase > Table Editor > profiles set `is_admin` to true on your own row to see Test results.
 
 ## Known limits of this test version
