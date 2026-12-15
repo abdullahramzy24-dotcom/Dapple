@@ -9,6 +9,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Dapple">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Dapple">
+<meta property="og:title" content="Come and find today's colour">
+<meta property="og:description" content="One colour a day, found outside. See what your friends found.">
+<meta property="og:image" content="https://abdullahramzy24-dotcom.github.io/Dapple/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -147,7 +155,7 @@ nav svg{width:22px;height:22px}
     <h2 style="font-size:22px">First, add Dapple to your home screen</h2>
     <ol class="steps" id="installSteps"></ol>
     <button type="button" id="gateInstall" hidden>Add to home screen</button>
-    <div id="inviteBit" hidden><span class="muted">Your friend's code:</span> <span class="code-big" id="inviteCode"></span></div>
+    <p id="inviteBit" class="muted" hidden>You'll be friends with the person who invited you as soon as you join.</p>
     <button type="button" class="link" id="gateSkip">Continue in the browser instead</button>
   </div>
   <h1>Find today's colour</h1>
@@ -155,8 +163,12 @@ nav svg{width:22px;height:22px}
   <form id="joinForm" class="stack" style="gap:10px">
     <label class="label" for="joinName">What do you want to be known as?</label>
     <input type="text" id="joinName" maxlength="40" autocomplete="given-name" placeholder="Your name" required>
-    <label class="label" for="joinCode">Friend's code (optional)</label>
-    <input type="text" id="joinCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. A1B2C3" style="letter-spacing:3px">
+    <p class="muted" id="invitedNote" hidden style="font-size:15px">You were invited, so you'll be friends with them as soon as you join.</p>
+    <button type="button" class="link" id="codeToggle" style="justify-self:start;padding:0">Have a friend's code?</button>
+    <div id="codeBox" class="stack" style="gap:8px" hidden>
+      <label class="label" for="joinCode">Friend's code</label>
+      <input type="text" id="joinCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. A1B2C3" style="letter-spacing:3px">
+    </div>
     <button type="submit" id="joinBtn">Start dappling</button>
   </form>
   <p class="note">No email or password. Your account lives on this phone, so add Dapple to your home screen first.</p>

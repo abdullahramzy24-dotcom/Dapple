@@ -42,21 +42,26 @@ function applyTheme() {
 // ---------- boot ----------
 async function boot() {
   applyTheme();
-  const m = location.hash.match(/^#add-([A-Z0-9]{6})$/i);
-  if (m) { try { localStorage.setItem('dapple.pendingCode', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + location.search); }
+  // Invite links look like .../Dapple/?i=A1B2C3 (older ones used #add-A1B2C3).
+  const q = new URLSearchParams(location.search).get('i') || (location.hash.match(/^#add-([A-Z0-9]{6})$/i) || [])[1];
+  if (q && /^[A-Z0-9]{6}$/i.test(q)) {
+    try { localStorage.setItem('dapple.pendingCode', q.toUpperCase()); } catch {}
+    // On iPhone, "Add to Home Screen" saves the address the page is on, but only when there is no
+    // app manifest. Dropping the manifest here means the home screen app opens with the invite still in it.
+    if (isIOS() && !isStandalone()) document.querySelector('link[rel=manifest]')?.remove();
+  }
   let signedIn = false;
   try { signedIn = await api.session(); } catch {}
   if (!signedIn) { showWelcome(); return; }
   await enterApp();
 }
 
-// An invite link carries the friend code after #add-. The code also goes in the join form,
-// because a home screen app (especially on iPhone) does not keep what the browser saw.
+// The friend code from an invite link is remembered until the person joins.
 function pendingCode() { try { return localStorage.getItem('dapple.pendingCode') || ''; } catch { return ''; } }
 const isPhone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
-function installSteps(withCode) {
-  const open = withCode ? 'Open Dapple from your home screen and put in your friend\'s code.' : 'Open Dapple from your home screen and join there.';
+function installSteps() {
+  const open = 'Open Dapple from your home screen and join there.';
   return isIOS()
     ? ['In Safari, tap the <b>Share</b> button (the square with an arrow).', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', open]
     : ['Tap the <b>three dots</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', open];
@@ -65,16 +70,19 @@ function showWelcome() {
   $('welcome').hidden = false;
   const code = pendingCode();
   $('joinCode').value = code;
+  $('invitedNote').hidden = !code;
+  $('codeToggle').hidden = !!code;
   const gate = isPhone() && !isStandalone();
   $('installGate').hidden = !gate;
   $('joinForm').hidden = gate;
   if (gate) {
-    $('installSteps').innerHTML = installSteps(!!code).map((t) => `<li>${t}</li>`).join('');
+    $('installSteps').innerHTML = installSteps().map((t) => `<li>${t}</li>`).join('');
     $('gateInstall').hidden = !deferredInstall;
-    $('inviteBit').hidden = !code; $('inviteCode').textContent = code;
+    $('inviteBit').hidden = !code;
   }
 }
 $('gateInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('gateInstall').hidden = true; };
+$('codeToggle').onclick = () => { $('codeToggle').hidden = true; $('codeBox').hidden = false; $('joinCode').focus(); };
 $('gateSkip').onclick = () => { $('installGate').hidden = true; $('joinForm').hidden = false; $('joinName').focus(); };
 
 // Inside the app, keep nudging browser users to add it to their home screen (dismissable for a week).
@@ -110,6 +118,7 @@ async function enterApp() {
   await refreshPosts();
   const code = pendingCode();
   if (code) { try { localStorage.removeItem('dapple.pendingCode'); } catch {} await addFriend(code, true); }
+  if (location.search.includes('i=') || location.hash.startsWith('#add-')) history.replaceState(null, '', location.pathname + (demo && location.search.includes('demo') ? '?demo' : ''));
   renderYou();
 }
 
@@ -290,17 +299,17 @@ $('saveName').onclick = async () => {
   try { await api.rename(n); me.display_name = n; toast('Name saved.'); } catch (e) { toast(errText(e)); }
 };
 $('shareCode').onclick = async () => {
-  const link = `${location.origin}${location.pathname}#add-${me?.friend_code}`;
-  const text = `Join me on Dapple: one colour a day, found outside. Open this link, add it to your home screen, and put in my friend code ${me?.friend_code}: ${link}`;
+  const link = `${location.origin}${location.pathname}?i=${me?.friend_code}`;
+  const text = `Come and find today's colour with me on Dapple. One colour a day, found outside, and we see each other's finds.\n\n${link}`;
   try { if (navigator.share) await navigator.share({ title: 'Dapple', text }); else { await navigator.clipboard.writeText(text); toast('Invite link copied.'); } }
   catch (e) { if (e?.name !== 'AbortError') toast('Your code is ' + me?.friend_code); }
 };
 async function addFriend(code, fromLink) {
   try {
     const r = await api.addFriend(code);
-    toast({ added: 'You are now friends.', already: 'You are already friends.', not_found: 'No one has that code. Check it and try again.', self: "That's your own code." }[r] || 'Done.');
+    toast({ added: fromLink ? 'You are now friends with the person who invited you.' : 'You are now friends.', already: 'You are already friends.', not_found: 'No one has that code. Check it and try again.', self: "That's your own code." }[r] || 'Done.');
     if (r === 'added') renderYou();
-  } catch (e) { toast(fromLink ? 'That invite link did not work. Ask for their code instead.' : errText(e)); }
+  } catch (e) { toast(fromLink ? 'That invite did not work. Ask your friend for their code and add it on the You tab.' : errText(e)); }
 }
 $('addForm').addEventListener('submit', async (ev) => { ev.preventDefault(); const c = $('codeInput').value.trim(); if (c.length < 6) return; $('codeInput').value = ''; await addFriend(c); });
 $('friendList').onclick = async (ev) => {
