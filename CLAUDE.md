@@ -18,7 +18,7 @@ Current stage: preparing a three-week friends test (15 to 20 people). The succes
   - `sw.js`: offline shell. Bump `CACHE` when shipping changes so phones pick them up.
 - `supabase/schema.sql`: tables, row level security, photo storage. Safe to re-run. Tested by `supabase/tests/privacy_rules.test.sql` against a local Postgres (load `00_local_stubs.sql`, then `schema.sql`; the schema grants its own table permissions).
 - Sign-in is Supabase anonymous auth with a display name. Friend codes add friends instantly, both ways.
-- Hosting: GitHub Pages: Settings > Pages > Deploy from a branch > main, /docs.
+- Hosting: GitHub Pages at https://getdapple.github.io (repository getdapple/getdapple.github.io). Settings > Pages > Deploy from a branch > main, /docs.
 
 ## Privacy rules that must hold
 - A friend's post and photo are visible only if you are friends and have posted that same day.
