@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101A14" media="(prefers-color-scheme: dark)">
+<meta name="description" content="One colour a day. Find it outside. Share it with friends.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dapple">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>Dapple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, outdoorsy, a little playful; one small job a day.
+   IDEA: a paint-chip card, but the colours come from hedgerows and sky; light falling through leaves.
+   PICTURE: today's colour as a big paint chip with its tint strip, filling the first screen.
+   COLOUR and TYPE: the day's colour dominates; moss ink on white; Outfit for names, Figtree for text.
+   LAYOUT: one phone column, four tabs at the foot, sheets slide over for results and details. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#FFFFFF,#101A14);--ink:light-dark(#1F3A2B,#EAF1EA);--soft:light-dark(#5B6B60,#A9B8AD);
+  --line:light-dark(#E6E3DA,#25352B);--card:light-dark(#F5F4EE,#17241C);--accent:light-dark(#2F5D45,#9FD2B0);--onacc:light-dark(#fff,#0E1A13);
+  --warn:light-dark(#9E2B25,#F2A29C);--c:#4F8A3B;--on:#fff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
+p{margin:0}
+button,label.btn{font:600 17px/1 Figtree,system-ui,sans-serif;border:0;border-radius:999px;min-height:52px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--accent);color:var(--onacc);width:100%;position:relative}
+button:disabled{opacity:.55}
+button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ghost{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--line)}
+.link{background:none;color:var(--soft);text-decoration:underline;min-height:44px;font-weight:500;font-size:15px;width:auto}
+.small{min-height:40px;font-size:15px;padding:0 16px;width:auto}
+input[type=text]{font:500 17px Figtree,system-ui,sans-serif;width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 100px)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
+.mark{display:flex;align-items:center;gap:8px;font:800 21px Outfit,sans-serif;letter-spacing:-.3px}
+.mark svg{width:26px;height:26px}
+.pill{font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--card);color:var(--soft);white-space:nowrap}
+.pill b{color:var(--ink)}
+.demo{font-size:13px;background:#FFF3C4;color:#5A4500;padding:8px 12px;border-radius:12px;margin-bottom:12px}
+/* the paint chip */
+.chip{background:var(--c);color:var(--on);border-radius:26px;overflow:hidden;box-shadow:0 18px 40px -24px var(--c);transition:background .5s}
+.chip .face{padding:22px 22px 26px;min-height:min(56vh,430px);display:flex;flex-direction:column}
+.chip.small .face{min-height:0}.chip.small .lbl{margin-top:16px}
+.chip .date{font-size:14px;font-weight:600;opacity:.85}
+.chip .lbl{margin-top:auto;font-size:17px;opacity:.9}
+.chip h1{font-size:clamp(44px,13vw,64px);font-weight:800;letter-spacing:-1.5px;margin:4px 0 10px}
+.chip .hint{font-size:17px;line-height:1.4;opacity:.95;max-width:30ch}
+.tints{display:flex;height:44px}.tints i{flex:1}
+.chip .code{display:flex;justify-content:space-between;padding:12px 22px;font-size:13px;font-weight:600;background:rgba(0,0,0,.12)}
+.act{margin-top:16px;display:grid;gap:10px}
+.note{color:var(--soft);font-size:15px;text-align:center}
+.card{background:var(--card);border-radius:22px;overflow:hidden}
+.card .in{padding:16px;display:grid;gap:12px}
+.photo{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:var(--line)}
+.strip{display:flex;height:14px;border-radius:999px;overflow:hidden}.strip i{flex:1}
+.row{display:flex;gap:10px;align-items:center}.row>.grow{flex:1}
+h2{font-size:24px;font-weight:700}
+.muted{color:var(--soft)}
+.sw{display:inline-block;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.leaf{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--accent)}
+.leaf svg{width:16px;height:16px}
+/* nature toggle */
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;min-height:56px;cursor:pointer;font-weight:600}
+.toggle input{appearance:none;width:52px;height:32px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.toggle input:checked{background:var(--accent)}.toggle input:checked::after{transform:translateX(20px)}
+/* friends feed */
+.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;gap:4px}
+.seg button{min-height:40px;width:auto;background:none;color:var(--ink);font-size:15px;padding:0 18px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.post .head{display:flex;align-items:center;gap:10px;padding:14px}
+.post .dot{width:22px;height:22px;border-radius:50%;flex:none}
+.post .name{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rx{display:flex;gap:8px;padding:12px 14px;flex-wrap:wrap;align-items:center}
+.rx button{width:auto;min-height:44px;padding:0 14px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:21px}
+.rx button[aria-pressed=true]{background:light-dark(#E3EFE5,#20382A);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.feed{display:grid;gap:16px;margin-top:16px}
+/* journal */
+.year{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 8px}.year i{width:16px;height:16px;border-radius:5px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.fam{aspect-ratio:1;border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;min-height:0;width:auto;background:var(--fc);color:var(--fg)}
+.fam h3{font-size:21px;font-weight:700}.fam span{opacity:.85;font-size:15px;font-weight:500}
+.thumbs{position:absolute;top:14px;left:14px;display:flex}
+.thumbs img{width:42px;height:42px;border-radius:11px;object-fit:cover;margin-right:-12px;border:2px solid rgba(255,255,255,.85)}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.pics button{padding:0;min-height:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--line)}
+.pics img{width:100%;height:100%;object-fit:cover;display:block}
+.pics i{position:absolute;right:6px;bottom:6px;width:14px;height:14px;border-radius:7px;border:2px solid #fff}
+/* you */
+.code-big{font:800 34px Outfit,sans-serif;letter-spacing:5px}
+.list{display:grid}.list .row{padding:10px 0;border-top:1px solid var(--line)}.list .row:first-child{border-top:0}
+.label{font-size:13px;font-weight:600;color:var(--soft)}
+.stack{display:grid;gap:16px}
+/* stats */
+.sgrid{display:grid;gap:10px}
+.srow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px}
+.srow .n{text-align:right;font-weight:700}
+.days{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:2px}
+.days i{aspect-ratio:1;border-radius:3px;background:var(--line)}
+.days i.on{background:var(--ink)}.days i.nat{background:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi{background:var(--card);border-radius:16px;padding:12px}.kpi b{display:block;font:800 26px Outfit,sans-serif}.kpi span{font-size:13px;color:var(--soft)}
+/* sheets, nav, toast */
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px);display:none}
+.sheet.on{display:block}
+.sheet .inner{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.busy{display:grid;place-items:center;min-height:50vh;color:var(--soft);gap:14px;text-align:center}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--c);animation:sp .9s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.95);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.pop,.spin{animation:none}.chip{transition:none}}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{background:none;color:var(--soft);flex:1;max-width:140px;min-height:52px;flex-direction:column;gap:3px;font-size:12px;font-weight:600;padding:0}
+nav button[aria-current=page]{color:var(--ink)}
+nav svg{width:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;max-width:min(90vw,420px);text-align:center}
+/* welcome */
+.welcome{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;margin:0 auto;gap:16px}
+.welcome .art{flex:1;display:grid;place-items:center;min-height:240px}
+.welcome .art svg{width:min(78vw,340px);height:auto}
+.welcome h1{font-size:clamp(40px,11vw,56px);font-weight:800;letter-spacing:-1.5px}
+</style>
+</head>
+<body>
+<section class="welcome" id="welcome" hidden>
+  <div class="art" aria-hidden="true"><svg viewBox="0 0 200 200" id="welcomeArt"></svg></div>
+  <div class="demo" id="demoBanner1" hidden>Preview with sample friends. Nothing you do here is shared.</div>
+  <h1>One colour a day. Find it outside.</h1>
+  <p class="muted" style="font-size:17px">Every day everyone gets the same colour. Go and find it, take a photo, and see what your friends found.</p>
+  <form id="joinForm" class="stack" style="gap:10px">
+    <label class="label" for="joinName">What should friends call you?</label>
+    <input type="text" id="joinName" maxlength="40" autocomplete="given-name" placeholder="Your first name" required>
+    <button type="submit" id="joinBtn">Start dappling</button>
+  </form>
+  <p class="note">No email or password. Your account lives on this phone, so add Dapple to your home screen first.</p>
+</section>
+
+<div class="wrap" id="app" hidden>
+  <div class="top">
+    <div class="mark"><svg viewBox="0 0 26 26" id="logo" aria-hidden="true"></svg>Dapple</div>
+    <div class="pill" id="streak" hidden></div>
+  </div>
+  <div class="demo" id="demoBanner2" hidden>Preview with sample friends. Nothing you do here is shared.</div>
+
+  <main id="v-today">
+    <section class="chip pop" id="chip" aria-live="polite">
+      <div class="face">
+        <div class="date" id="date"></div>
+        <div class="lbl">Today's colour</div>
+        <h1 id="cname"></h1>
+        <p class="hint" id="chint"></p>
+      </div>
+      <div class="tints" id="tints"></div>
+      <div class="code"><span id="cfam"></span><span id="chex"></span></div>
+    </section>
+    <div class="act" id="todo">
+      <label class="btn" id="shoot">Take the photo<input type="file" accept="image/*" capture="environment" id="file"></label>
+      <p class="note">A patch of it in the frame is enough. You have until midnight.</p>
+    </div>
+    <div class="act" id="done" hidden>
+      <div class="card">
+        <img class="photo" id="dphoto" alt="Today's find">
+        <div class="in">
+          <div class="strip" id="dstrip"></div>
+          <div class="row"><h2 class="grow" id="dtitle">Found it</h2><span class="leaf" id="dleaf" hidden></span></div>
+          <button id="toFriends">See what friends found</button>
+          <label class="btn ghost">Retake<input type="file" accept="image/*" capture="environment" id="file2"></label>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <main id="v-friends" hidden>
+    <div class="bar"><h2 style="font-size:32px">Friends</h2>
+      <div class="seg" role="group" aria-label="Day"><button id="dToday" aria-pressed="true">Today</button><button id="dYest" aria-pressed="false">Yesterday</button></div>
+    </div>
+    <div class="feed" id="feed"></div>
+  </main>
+
+  <main id="v-journal" hidden>
+    <h2 style="font-size:32px">Your colours</h2>
+    <p class="muted" id="jcount" style="margin-top:6px"></p>
+    <div class="year" id="year"></div>
+    <div class="grid" id="fams"></div>
+  </main>
+
+  <main id="v-you" hidden class="stack">
+    <h2 style="font-size:32px">You</h2>
+    <div class="card"><div class="in">
+      <label class="label" for="nameInput">Your name</label>
+      <div class="row"><input type="text" id="nameInput" maxlength="40" class="grow"><button class="small" id="saveName">Save</button></div>
+    </div></div>
+    <div class="card"><div class="in">
+      <span class="label">Your friend code</span>
+      <div class="row"><span class="code-big grow" id="myCode"></span><button class="small" id="shareCode">Invite</button></div>
+      <p class="muted" style="font-size:15px">Anyone with your code or invite link becomes your friend straight away.</p>
+    </div></div>
+    <div class="card"><div class="in">
+      <label class="label" for="codeInput">Add a friend</label>
+      <form class="row" id="addForm"><input type="text" id="codeInput" maxlength="6" placeholder="CODE" autocapitalize="characters" class="grow" style="letter-spacing:3px"><button class="small" type="submit">Add</button></form>
+      <div class="list" id="friendList"></div>
+    </div></div>
+    <div class="card" id="installCard" hidden><div class="in">
+      <h2 style="font-size:20px">Add Dapple to your home screen</h2>
+      <p class="muted" id="installHow"></p>
+      <button id="installBtn" hidden>Install Dapple</button>
+    </div></div>
+    <button class="ghost" id="statsBtn" hidden>Test results</button>
+    <p class="note" style="font-size:13px">Dapple test version. Photos are only visible to your friends. To delete your account and photos, message the person who invited you.</p>
+  </main>
+</div>
+
+<nav id="nav" hidden>
+  <button id="t-today" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>Today</button>
+  <button id="t-friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="12" r="6"/><circle cx="16" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Friends</button>
+  <button id="t-journal"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Journal</button>
+  <button id="t-you"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg>You</button>
+</nav>
+
+<div class="sheet" id="s-result" role="dialog" aria-modal="true" aria-label="Your photo"><div class="inner" id="result"></div></div>
+<div class="sheet" id="s-fam" role="dialog" aria-modal="true" aria-label="Colour family"><div class="inner">
+  <div class="bar"><h2 id="famTitle"></h2><button class="ghost small" id="famClose">Close</button></div>
+  <div class="pics" id="pics"></div><p class="muted" id="famEmpty" hidden></p>
+</div></div>
+<div class="sheet" id="s-one" role="dialog" aria-modal="true" aria-label="Photo"><div class="inner" id="one"></div></div>
+<div class="sheet" id="s-stats" role="dialog" aria-modal="true" aria-label="Test results"><div class="inner" id="stats"></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,313 @@
+import { FAM, FLAB, FSW, esc, keyOf, colourFor, colourById, match, textOn, mix } from './colour.js';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const demo = new URLSearchParams(location.search).has('demo') || !SUPABASE_URL;
+const api = demo
+  ? (await import('./mock.js')).mockApi()
+  : (await import('./api.js')).realApi({ url: SUPABASE_URL, key: SUPABASE_KEY });
+
+const LEAF = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 4c-8 0-14 4-14 11 0 1.3.3 2.6.8 3.6L5 20.5 6.4 22l1.9-1.9c1 .5 2.2.9 3.7.9 7 0 9-7 9-17z"/></svg>';
+const strip = (cs) => cs.map((c) => `<i style="background:${esc(c)}"></i>`).join('');
+const safeColour = (c) => (/^#[0-9A-F]{6}$/i.test(c) ? c : '#888888');
+const prettyDate = (k, opt) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-GB', opt || { weekday: 'long', day: 'numeric', month: 'long' }); };
+const timeOf = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
+let me = null, posts = [], today = keyOf(new Date()), colour = colourFor(today), feedDay = 'today', pending = null, misses = 0;
+
+// ---------- small helpers ----------
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
+function openSheet(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; }
+function closeSheet(id) { $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; }
+const errText = (e) => (navigator.onLine === false ? 'You seem to be offline. Try again when you have signal.' : e?.message || 'Something went wrong. Try again.');
+
+function drawArt() {
+  // Light through leaves: overlapping soft discs in the season's colours.
+  const today = colourFor(keyOf(new Date()));
+  const cols = [today.hex, '#8DBF45', '#F2C318', '#7FB2DE', '#D96A9B', '#C9661F'];
+  const discs = [[100, 100, 62, 0], [62, 70, 34, 1], [145, 62, 30, 2], [150, 140, 36, 3], [56, 142, 28, 4], [104, 162, 20, 5], [110, 40, 16, 1]];
+  $('welcomeArt').innerHTML = discs.map(([x, y, r, i]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${cols[i]}" opacity="${i ? 0.85 : 1}"/>`).join('');
+  $('logo').innerHTML = [[9, 10, 7, cols[0]], [17, 9, 5, '#8DBF45'], [16, 17, 6, '#F2C318'], [8, 18, 3.5, '#7FB2DE']]
+    .map(([x, y, r, c]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity=".9"/>`).join('');
+}
+
+// ---------- boot ----------
+async function boot() {
+  drawArt();
+  $('demoBanner1').hidden = $('demoBanner2').hidden = !demo;
+  const m = location.hash.match(/^#add-([A-Z0-9]{6})$/i);
+  if (m) { try { localStorage.setItem('dapple.pendingCode', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + location.search); }
+  let signedIn = false;
+  try { signedIn = await api.session(); } catch {}
+  if (!signedIn) { $('welcome').hidden = false; return; }
+  await enterApp();
+}
+
+$('joinForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const name = $('joinName').value.trim();
+  if (!name) return;
+  const b = $('joinBtn'); b.disabled = true; b.textContent = 'Setting you up...';
+  try { await api.join(name); $('welcome').hidden = true; await enterApp(); }
+  catch (e) { toast(errText(e)); b.disabled = false; b.textContent = 'Start dappling'; }
+});
+
+async function enterApp() {
+  $('app').hidden = false; $('nav').hidden = false;
+  renderToday();
+  try { me = await api.me(); } catch (e) { toast(errText(e)); }
+  await refreshPosts();
+  let code = null; try { code = localStorage.getItem('dapple.pendingCode'); } catch {}
+  if (code) { try { localStorage.removeItem('dapple.pendingCode'); } catch {} await addFriend(code, true); }
+  renderYou();
+}
+
+async function refreshPosts() {
+  try { posts = await api.myPosts(); } catch (e) { toast(errText(e)); }
+  renderToday(); renderJournal();
+}
+
+// ---------- today ----------
+function streak() {
+  const s = new Set(posts.map((p) => p.day)); const c = new Date();
+  if (!s.has(keyOf(c))) c.setDate(c.getDate() - 1);
+  let n = 0; while (s.has(keyOf(c))) { n++; c.setDate(c.getDate() - 1); }
+  return n;
+}
+function renderToday() {
+  today = keyOf(new Date()); colour = colourFor(today);
+  const on = textOn(colour.hex), st = document.documentElement.style;
+  st.setProperty('--c', colour.hex); st.setProperty('--on', on);
+  $('date').textContent = prettyDate(today); $('cname').textContent = colour.name; $('chint').textContent = colour.hint;
+  $('cfam').textContent = FLAB[colour.family]; $('chex').textContent = colour.hex;
+  $('tints').innerHTML = strip([mix(colour.hex, '#FFFFFF', 0.55), mix(colour.hex, '#FFFFFF', 0.3), colour.hex, mix(colour.hex, '#000000', 0.25), mix(colour.hex, '#000000', 0.45)]);
+  $('shoot').style.background = colour.hex; $('shoot').style.color = on;
+  const mine = posts.find((p) => p.day === today), n = streak();
+  $('streak').hidden = !n; $('streak').innerHTML = `<b>${n}</b> ${n === 1 ? 'day' : 'days'} in a row`;
+  $('todo').hidden = !!mine; $('done').hidden = !mine; $('chip').classList.toggle('small', !!mine);
+  if (mine) {
+    $('dphoto').src = mine.url; $('dstrip').innerHTML = strip([colour.hex, ...(mine.palette || []).map(safeColour)]);
+    $('dtitle').textContent = 'Found at ' + timeOf(mine.created_at);
+    $('dleaf').hidden = !mine.nature; $('dleaf').innerHTML = LEAF + 'In nature';
+  }
+}
+
+// ---------- taking a photo ----------
+function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('That photo could not be opened. Try taking it again.')); im.src = u; }); }
+function canvasOf(im, w) { const s = Math.min(1, w / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
+const toBlob = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('Could not process the photo.'))), 'image/jpeg', q));
+
+async function onFile(ev) {
+  const file = ev.target.files?.[0]; ev.target.value = ''; if (!file) return;
+  openSheet('s-result');
+  $('result').innerHTML = `<div class="busy"><div class="spin"></div>Looking for ${esc(colour.name.toLowerCase())}...</div>`;
+  try {
+    const im = await loadImg(file);
+    const small = canvasOf(im, 96), px = small.getContext('2d').getImageData(0, 0, small.width, small.height).data;
+    const res = match(px, colour.hex);
+    const blob = await toBlob(canvasOf(im, 1080), 0.82); // re-encoding also strips location data
+    if (pending?.url) URL.revokeObjectURL(pending.url);
+    pending = { res, blob, url: URL.createObjectURL(blob) };
+    if (!res.matched) misses++;
+    showResult();
+  } catch (e) {
+    $('result').innerHTML = `<p class="muted">${esc(errText(e))}</p><button id="rClose">Close</button>`;
+    $('rClose').onclick = () => closeSheet('s-result');
+  }
+}
+function showResult() {
+  const { res, url } = pending, on = textOn(colour.hex);
+  $('result').innerHTML = `<img class="photo pop" style="border-radius:22px" src="${url}" alt="Your photo">
+  <div class="strip" style="height:16px">${strip(res.palette)}</div>
+  ${res.matched ? `<h2>Found it. That's ${esc(colour.name)}.</h2>
+    <p class="muted">About ${Math.max(1, Math.round(res.coverage * 100))}% of your photo is today's colour.</p>`
+  : `<h2>Not quite ${esc(colour.name)} yet</h2>
+    <div class="row muted" style="font-size:15px;flex-wrap:wrap"><span class="sw" style="background:${esc(res.closest)}"></span>closest we saw
+    <span class="sw" style="background:${colour.hex}"></span>today's colour</div>
+    <p class="muted">Get closer so the colour fills more of the frame, or find better light.</p>`}
+  ${res.matched || misses >= 2 ? `<label class="toggle"><span class="leaf" style="color:var(--ink)">${LEAF}Found it in nature</span><input type="checkbox" id="rNature" role="switch"></label>` : ''}
+  ${res.matched ? `<button id="rKeep" style="background:${colour.hex};color:${on}">Share with friends</button>`
+  : `<label class="btn">Try again<input type="file" accept="image/*" capture="environment" id="file3"></label>
+     ${misses >= 2 ? '<button class="link" id="rKeep">The light\'s tricky. Keep it anyway.</button>' : ''}`}
+  <button class="ghost" id="rClose">${res.matched ? 'Not now' : 'Cancel'}</button>`;
+  $('rClose').onclick = () => closeSheet('s-result');
+  $('file3')?.addEventListener('change', onFile);
+  const k = $('rKeep');
+  if (k) k.onclick = async () => {
+    k.disabled = true; const label = k.textContent; k.textContent = 'Sharing...';
+    try {
+      await api.post({ day: today, colourId: colour.id, coverage: res.coverage, palette: res.palette, nature: !!$('rNature')?.checked, blob: pending.blob });
+      misses = 0; closeSheet('s-result'); await refreshPosts(); show('today'); $('done').classList.add('pop');
+      toast('Shared. Your friends\' finds are unlocked.');
+    } catch (e) { k.disabled = false; k.textContent = label; toast(errText(e)); }
+  };
+}
+
+// ---------- friends feed ----------
+async function loadFeed() {
+  const d = new Date(); if (feedDay === 'yesterday') d.setDate(d.getDate() - 1);
+  const day = keyOf(d), box = $('feed');
+  $('dToday').setAttribute('aria-pressed', feedDay === 'today'); $('dYest').setAttribute('aria-pressed', feedDay === 'yesterday');
+  const postedThatDay = posts.some((p) => p.day === day);
+  if (!postedThatDay) {
+    const isToday = feedDay === 'today', on = textOn(colour.hex);
+    box.innerHTML = `<div class="card"><div class="in"><h2 style="font-size:20px">${isToday ? 'Find yours first' : 'You skipped yesterday'}</h2>
+      <p class="muted">${isToday ? `Your friends' ${esc(colour.name.toLowerCase())} finds unlock once you've found your own.` : 'You only see the days you joined in on.'}</p>
+      ${isToday ? `<button id="gateGo" style="background:${colour.hex};color:${on}">Go to today's colour</button>` : ''}</div></div>`;
+    $('gateGo')?.addEventListener('click', () => show('today'));
+    return;
+  }
+  box.innerHTML = '<div class="busy" style="min-height:30vh"><div class="spin"></div></div>';
+  let list;
+  try { list = await api.feed(day); } catch (e) { box.innerHTML = `<p class="muted">${esc(errText(e))}</p>`; return; }
+  const others = list.filter((p) => !p.mine);
+  box.innerHTML = list.map((p) => {
+    const c = colourById(p.colourId);
+    return `<article class="card post" data-id="${esc(p.id)}">
+      <div class="head"><span class="dot" style="background:${c.hex}"></span><span class="name">${esc(p.name)}</span>
+        ${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<button class="link" data-report style="font-size:13px;min-height:36px;padding:0 0 0 6px">Report</button>'}</div>
+      <img class="photo" loading="lazy" alt="${esc(p.name)}'s ${esc(c.name.toLowerCase())} find" src="${esc(p.url)}">
+      <div class="rx">${p.mine
+        ? `<span class="muted">${p.received.length ? 'Friends sent ' + p.received.map(esc).join(' ') : 'Your find'}</span>`
+        : ['🌿', '✨', '💚', '👀'].map((e) => `<button data-e="${e}" aria-pressed="${p.myReaction === e}" aria-label="React ${e}">${e}</button>`).join('')}
+      </div></article>`;
+  }).join('') + (others.length
+    ? '<p class="note">That\'s everyone. Go and enjoy the rest of your day.</p>'
+    : `<p class="note">None of your friends have posted ${feedDay === 'today' ? 'yet today' : 'for yesterday'}. Invite more from the You tab.</p>`);
+}
+$('feed').addEventListener('click', async (ev) => {
+  const art = ev.target.closest('.post'); if (!art) return;
+  const id = art.dataset.id, b = ev.target.closest('button'); if (!b) return;
+  if (b.hasAttribute('data-report')) {
+    if (!confirm('Report this photo? It will be reviewed.')) return;
+    try { await api.report(id); toast('Thanks. It has been reported.'); } catch (e) { toast(errText(e)); }
+    return;
+  }
+  const e = b.dataset.e; if (!e) return;
+  const was = b.getAttribute('aria-pressed') === 'true';
+  art.querySelectorAll('[data-e]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+  if (!was) b.setAttribute('aria-pressed', 'true');
+  try { await api.react(id, was ? null : e); } catch (err) { toast(errText(err)); }
+});
+$('dToday').onclick = () => { feedDay = 'today'; loadFeed(); };
+$('dYest').onclick = () => { feedDay = 'yesterday'; loadFeed(); };
+
+// ---------- journal ----------
+function renderJournal() {
+  const yr = String(new Date().getFullYear()), list = [...posts].sort((a, b) => (a.day < b.day ? -1 : 1));
+  const month = today.slice(0, 7), outside = posts.filter((p) => p.nature && p.day.startsWith(month)).length;
+  $('jcount').textContent = posts.length
+    ? `${posts.length} ${posts.length === 1 ? 'find' : 'finds'} so far. ${outside} found in nature this month.`
+    : 'Every colour you find lands here, sorted by shade.';
+  $('year').innerHTML = list.filter((p) => p.day.startsWith(yr)).map((p) => `<i title="${esc(prettyDate(p.day))}" style="background:${colourById(p.colour_id).hex}"></i>`).join('');
+  $('fams').innerHTML = FAM.map((f) => {
+    const items = list.filter((p) => colourById(p.colour_id).family === f).reverse(), bg = FSW[f];
+    return `<button class="fam" data-f="${f}" style="--fc:${bg};--fg:${textOn(bg)}"><div class="thumbs">${items.slice(0, 3).map((p) => `<img alt="" src="${esc(p.url)}">`).join('')}</div><h3>${FLAB[f]}</h3><span>${items.length || 'None yet'}</span></button>`;
+  }).join('');
+}
+$('fams').onclick = (ev) => {
+  const b = ev.target.closest('.fam'); if (!b) return; const f = b.dataset.f;
+  const items = posts.filter((p) => colourById(p.colour_id).family === f);
+  $('famTitle').textContent = FLAB[f]; $('famEmpty').hidden = !!items.length;
+  $('famEmpty').textContent = `No ${FLAB[f].toLowerCase()} yet. They'll show up here as you find them.`;
+  $('pics').innerHTML = items.map((p) => `<button data-d="${esc(p.day)}" aria-label="${esc(colourById(p.colour_id).name)}, ${esc(prettyDate(p.day))}"><img alt="" src="${esc(p.url)}"><i style="background:${colourById(p.colour_id).hex}"></i></button>`).join('');
+  openSheet('s-fam');
+};
+$('pics').onclick = (ev) => {
+  const b = ev.target.closest('button[data-d]'); if (!b) return;
+  const p = posts.find((x) => x.day === b.dataset.d); if (!p) return; const c = colourById(p.colour_id);
+  $('one').innerHTML = `<div class="bar"><h2>${esc(c.name)}</h2><button class="ghost small" id="oClose">Close</button></div>
+    <img class="photo" style="border-radius:22px" alt="" src="${esc(p.url)}"><div class="strip" style="height:16px">${strip([c.hex, ...(p.palette || []).map(safeColour)])}</div>
+    <p class="muted">${esc(prettyDate(p.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${p.nature ? ' · found in nature' : ''}</p>`;
+  $('oClose').onclick = () => closeSheet('s-one');
+  openSheet('s-one');
+};
+$('famClose').onclick = () => closeSheet('s-fam');
+
+// ---------- you ----------
+async function renderYou() {
+  if (me) { $('nameInput').value = me.display_name; $('myCode').textContent = me.friend_code; $('statsBtn').hidden = !me.is_admin; }
+  let fr = [];
+  try { fr = await api.friends(); } catch (e) { toast(errText(e)); }
+  $('friendList').innerHTML = fr.length
+    ? fr.map((f) => `<div class="row"><span class="grow">${esc(f.name)}</span><button class="link" data-rm="${esc(f.id)}" data-n="${esc(f.name)}">Remove</button></div>`).join('')
+    : '<p class="muted" style="font-size:15px">No friends yet. Send your invite link to get started.</p>';
+  renderInstall();
+}
+$('saveName').onclick = async () => {
+  const n = $('nameInput').value.trim(); if (!n || n === me?.display_name) return;
+  try { await api.rename(n); me.display_name = n; toast('Name saved.'); } catch (e) { toast(errText(e)); }
+};
+$('shareCode').onclick = async () => {
+  const link = `${location.origin}${location.pathname}#add-${me?.friend_code}`;
+  const text = `Join me on Dapple: one colour a day, found outside. Tap to add me: ${link}`;
+  try { if (navigator.share) await navigator.share({ title: 'Dapple', text }); else { await navigator.clipboard.writeText(text); toast('Invite link copied.'); } }
+  catch (e) { if (e?.name !== 'AbortError') toast('Your code is ' + me?.friend_code); }
+};
+async function addFriend(code, fromLink) {
+  try {
+    const r = await api.addFriend(code);
+    toast({ added: 'You are now friends.', already: 'You are already friends.', not_found: 'No one has that code. Check it and try again.', self: "That's your own code." }[r] || 'Done.');
+    if (r === 'added') renderYou();
+  } catch (e) { toast(fromLink ? 'That invite link did not work. Ask for their code instead.' : errText(e)); }
+}
+$('addForm').addEventListener('submit', async (ev) => { ev.preventDefault(); const c = $('codeInput').value.trim(); if (c.length < 6) return; $('codeInput').value = ''; await addFriend(c); });
+$('friendList').onclick = async (ev) => {
+  const b = ev.target.closest('[data-rm]'); if (!b) return;
+  if (!confirm(`Remove ${b.dataset.n}? You will stop seeing each other's finds.`)) return;
+  try { await api.removeFriend(b.dataset.rm); renderYou(); } catch (e) { toast(errText(e)); }
+};
+
+let deferredInstall = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); });
+function renderInstall() {
+  const card = $('installCard');
+  if (isStandalone()) { card.hidden = true; return; }
+  card.hidden = false;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('installBtn').hidden = !deferredInstall;
+  $('installHow').textContent = deferredInstall ? 'It opens full screen like any other app.'
+    : ios ? 'In Safari, tap the Share button, then Add to Home Screen. Open Dapple from your home screen from then on.'
+      : 'In Chrome, tap the three dots at the top right, then Add to Home screen or Install app.';
+}
+$('installBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; renderInstall(); };
+
+// ---------- test results (admins) ----------
+$('statsBtn').onclick = async () => {
+  openSheet('s-stats');
+  $('stats').innerHTML = '<div class="busy"><div class="spin"></div>Loading results...</div>';
+  let rows;
+  try { rows = await api.stats(); } catch (e) { $('stats').innerHTML = `<p class="muted">${esc(errText(e))}</p><button id="stClose">Close</button>`; $('stClose').onclick = () => closeSheet('s-stats'); return; }
+  const days = [...Array(28)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 27 + i); return keyOf(d); });
+  const last7 = days.slice(-7);
+  const active7 = rows.filter((r) => r.posted_days.some((d) => last7.includes(d))).length;
+  const habit = rows.filter((r) => r.posted_days.filter((d) => last7.includes(d)).length >= 4).length;
+  const pct = rows.length ? Math.round((habit / rows.length) * 100) : 0;
+  $('stats').innerHTML = `<div class="bar"><h2>Test results</h2><button class="ghost small" id="stClose">Close</button></div>
+    <div class="kpis"><div class="kpi"><b>${rows.length}</b><span>joined</span></div><div class="kpi"><b>${active7}</b><span>posted in the last 7 days</span></div><div class="kpi"><b>${pct}%</b><span>posted 4 or more of the last 7 days</span></div></div>
+    <p class="muted" style="font-size:14px">Last 28 days, oldest on the left. Dark squares are posts; green ones were found in nature.</p>
+    <div class="sgrid">${rows.map((r) => `<div class="srow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.display_name)}</span>
+      <div class="days">${days.map((d) => `<i class="${r.nature_days.includes(d) ? 'nat' : r.posted_days.includes(d) ? 'on' : ''}"></i>`).join('')}</div>
+      <span class="n">${r.posted_days.length}</span></div>`).join('')}</div>`;
+  $('stClose').onclick = () => closeSheet('s-stats');
+};
+
+// ---------- navigation ----------
+function show(v) {
+  for (const x of ['today', 'friends', 'journal', 'you']) {
+    $('v-' + x).hidden = x !== v;
+    if (x === v) $('t-' + x).setAttribute('aria-current', 'page'); else $('t-' + x).removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+  if (v === 'friends') loadFeed();
+  if (v === 'you') renderYou();
+}
+for (const x of ['today', 'friends', 'journal', 'you']) $('t-' + x).onclick = () => show(x);
+$('toFriends').onclick = () => { feedDay = 'today'; show('friends'); };
+$('file').addEventListener('change', onFile); $('file2').addEventListener('change', onFile);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && keyOf(new Date()) !== today && !$('app').hidden) refreshPosts(); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+boot();

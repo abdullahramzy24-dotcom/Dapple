@@ -1,0 +1,30 @@
+# Dapple: notes for Claude
+
+## The product
+Dapple is a daily colour hunt that gets people outside. Everyone gets the same colour each day (from a seasonal UK nature palette), photographs it, and sees friends' finds only after posting their own. It is a low-pressure social app: four fixed emoji reactions, no comments, no counts, and the feed ends once you've seen everyone. The wellbeing and nature angle is what sets it apart from other colour-hunt apps.
+
+Current stage: preparing a three-week friends test (15 to 20 people). The success measure is the share of people still posting 4 or more days a week in week three, shown in the in-app Test results screen (admins only).
+
+## How the owner wants to work
+- Make the changes he asks for, as he describes them. If something he asks for would break the friends test, the privacy rules or the colour check, say so in one or two sentences and then do it his way unless he changes his mind.
+- He is not a developer. Explain what changed in plain words, not code.
+- UK English. Never use em dashes, in code comments, copy or replies.
+
+## How it is built
+- `web/`: plain HTML, CSS and JavaScript modules, no build step. Open `web/index.html?demo` for a demo with sample friends.
+  - `colour.js`: palette, daily colour (same for everyone by date; no family two days running; no repeat within 21 days), CIEDE2000 colour matching. Changing the palette or the picking rule changes everyone's colours from 1 January 2026 onwards.
+  - `app.js`: all screens. `api.js`: Supabase calls. `mock.js`: the same calls with sample data. Keep `api.js` and `mock.js` in step.
+  - `config.js`: Supabase URL and publishable key; empty means demo mode.
+  - `sw.js`: offline shell. Bump `CACHE` when shipping changes so phones pick them up.
+- `supabase/schema.sql`: tables, row level security, photo storage. Safe to re-run. Tested by `supabase/tests/privacy_rules.test.sql` against a local Postgres (load `00_local_stubs.sql`, then `schema.sql`, then `01_local_grants.sql`).
+- Sign-in is Supabase anonymous auth with a display name. Friend codes add friends instantly, both ways.
+- Hosting: GitHub Pages from the `web` folder.
+
+## Privacy rules that must hold
+- A friend's post and photo are visible only if you are friends and have posted that same day.
+- `photo_path` must sit in the poster's own folder.
+- Users can change only their own display name, never `is_admin` or their friend code.
+- Photos are re-encoded before upload, which strips location data.
+
+## Not built yet
+Daily push notifications, account deletion in the app, the native Expo app (an earlier version exists, called Rooted).
