@@ -23,8 +23,8 @@
    COLOUR and TYPE: the day's colour dominates; moss ink on white; Outfit for names, Figtree for text.
    LAYOUT: one phone column, four tabs at the foot, sheets slide over for results and details. */
 :root{color-scheme:light dark;
-  --bg:light-dark(#FFFFFF,#111113);--ink:light-dark(#1C1C1E,#F2F2F0);--soft:light-dark(#6B6B70,#A8A8AE);
-  --line:light-dark(#E5E5E5,#2C2C2E);--card:light-dark(#F4F4F2,#1C1C1E);--accent:light-dark(#1C1C1E,#F2F2F0);--onacc:light-dark(#fff,#111113);
+  --bg:light-dark(#FFFFFF,#111113);--ink:light-dark(#2A2622,#F3EFEA);--soft:light-dark(#6B6B70,#A8A8AE);
+  --line:light-dark(#E5E5E5,#2C2C2E);--card:light-dark(#F4F4F2,#1C1C1E);--accent-l:#C94A24;--accent-d:#FF9470;--accent:light-dark(var(--accent-l),var(--accent-d));--onacc:light-dark(#fff,#111113);
   --warn:light-dark(#9E2B25,#F2A29C);--c:#4F8A3B;--on:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -41,8 +41,8 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events
 [hidden]{display:none!important}
 .wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 100px)}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
-.mark{display:flex;align-items:center;gap:8px;font:800 21px Outfit,sans-serif;letter-spacing:-.3px}
-.mark svg{width:26px;height:26px}
+.mark{position:relative;font:800 22px Outfit,sans-serif;letter-spacing:-.4px;padding:4px 10px;isolation:isolate}
+.mark svg,.art svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
 .pill{font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px;background:var(--card);color:var(--soft);white-space:nowrap}
 .pill b{color:var(--ink)}
 .demo{font-size:13px;background:#FFF3C4;color:#5A4500;padding:8px 12px;border-radius:12px;margin-bottom:12px}
@@ -76,7 +76,7 @@ h2{font-size:24px;font-weight:700}
 /* friends feed */
 .seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;gap:4px}
 .seg button{min-height:40px;width:auto;background:none;color:var(--ink);font-size:15px;padding:0 18px}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--onacc)}
 .post .head{display:flex;align-items:center;gap:10px;padding:14px}
 .post .dot{width:22px;height:22px;border-radius:50%;flex:none}
 .post .name{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -117,26 +117,28 @@ h2{font-size:24px;font-weight:700}
 .busy{display:grid;place-items:center;min-height:50vh;color:var(--soft);gap:14px;text-align:center}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--c);animation:sp .9s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.dapples circle{animation:drift 9s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(var(--dx),var(--dy))}}
 .pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.95);opacity:.4}}
-@media (prefers-reduced-motion:reduce){.pop,.spin{animation:none}.chip{transition:none}}
+@media (prefers-reduced-motion:reduce){.pop,.spin,.dapples circle{animation:none}.chip{transition:none}}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
 nav button{background:none;color:var(--soft);flex:1;max-width:140px;min-height:52px;flex-direction:column;gap:3px;font-size:12px;font-weight:600;padding:0}
 nav button[aria-current=page]{color:var(--ink)}
 nav svg{width:22px;height:22px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;max-width:min(90vw,420px);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--accent);color:var(--onacc);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;max-width:min(90vw,420px);text-align:center}
 /* welcome */
 .welcome{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;margin:0 auto;gap:16px}
 .welcome .art{flex:1;display:grid;place-items:center;min-height:240px}
-.welcome .word{font:800 clamp(64px,20vw,104px)/1 Outfit,sans-serif;letter-spacing:-3px}
+.welcome .word{position:relative;isolation:isolate;font:800 clamp(64px,20vw,104px)/1 Outfit,sans-serif;letter-spacing:-3px;padding:.5em .3em}
 .welcome h1{font-size:clamp(40px,11vw,56px);font-weight:800;letter-spacing:-1.5px}
 </style>
 </head>
 <body>
 <section class="welcome" id="welcome" hidden>
-  <div class="art"><span class="word">Dapple</span></div>
+  <div class="art"><span class="word"><svg aria-hidden="true" class="dapples" data-n="9"></svg>Dapple</span></div>
     <h1>Find today's colour</h1>
-  <p class="muted" style="font-size:17px">Every day, everyone gets the same colour. See if you can find it by photographing it, and you'll be able to see what your friends have found too.</p>
+  <p class="muted" style="font-size:17px">Everyone gets the same colour each day. Find it, snap it, and see what your friends found.</p>
   <form id="joinForm" class="stack" style="gap:10px">
     <label class="label" for="joinName">What do you want to be known as?</label>
     <input type="text" id="joinName" maxlength="40" autocomplete="given-name" placeholder="Your name" required>
@@ -147,7 +149,7 @@ nav svg{width:22px;height:22px}
 
 <div class="wrap" id="app" hidden>
   <div class="top">
-    <div class="mark">Dapple</div>
+    <div class="mark"><svg aria-hidden="true" class="dapples" data-n="5"></svg>Dapple</div>
     <div class="pill" id="streak" hidden></div>
   </div>
 

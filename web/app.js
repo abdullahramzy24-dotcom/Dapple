@@ -23,8 +23,24 @@ function openSheet(id) { $(id).classList.add('on'); document.body.style.overflow
 function closeSheet(id) { $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; }
 const errText = (e) => (navigator.onLine === false ? 'You seem to be offline. Try again when you have signal.' : e?.message || 'Something went wrong. Try again.');
 
+
+// ---------- colour around the wordmark ----------
+function applyTheme() {
+  const c = colourFor(keyOf(new Date()));
+  // Soft "dappled light" around the wordmark: today's colour plus a few seasonal ones.
+  const cols = [c.hex, '#8DBF45', '#F2C318', '#7FB2DE', '#D96A9B', '#E98A15', c.hex, '#A78BC9', '#9AAA86'];
+  const spots = [[18, 40, 22], [80, 30, 18], [55, 75, 20], [8, 80, 12], [92, 72, 14], [40, 12, 11], [70, 92, 10], [30, 60, 9], [96, 15, 9]];
+  for (const svg of document.querySelectorAll('svg.dapples')) {
+    const n = +svg.dataset.n;
+    svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
+    svg.innerHTML = '<defs><filter id="soft' + n + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="' + (n > 5 ? 5 : 3) + '"/></filter></defs>'
+      + spots.slice(0, n).map(([x, y, r], i) => `<circle cx="${x}" cy="${y}" r="${n > 5 ? r : r * 0.9}" fill="${cols[i]}" opacity=".55" filter="url(#soft${n})" style="--dx:${(i % 2 ? 3 : -3)}px;--dy:${(i % 3 ? -2 : 2)}px"/>`).join('');
+  }
+}
+
 // ---------- boot ----------
 async function boot() {
+  applyTheme();
   const m = location.hash.match(/^#add-([A-Z0-9]{6})$/i);
   if (m) { try { localStorage.setItem('dapple.pendingCode', m[1].toUpperCase()); } catch {} history.replaceState(null, '', location.pathname + location.search); }
   let signedIn = false;
@@ -65,7 +81,7 @@ function streak() {
   return n;
 }
 function renderToday() {
-  today = keyOf(new Date()); colour = colourFor(today);
+  today = keyOf(new Date()); colour = colourFor(today); applyTheme();
   const on = textOn(colour.hex), st = document.documentElement.style;
   st.setProperty('--c', colour.hex); st.setProperty('--on', on);
   $('date').textContent = prettyDate(today); $('cname').textContent = colour.name; $('chint').textContent = colour.hint;
