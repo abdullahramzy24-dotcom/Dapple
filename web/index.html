@@ -22,10 +22,10 @@
    PICTURE: today's colour as a big paint chip with its tint strip, filling the first screen.
    COLOUR and TYPE: the day's colour dominates; moss ink on white; Outfit for names, Figtree for text.
    LAYOUT: one phone column, four tabs at the foot, sheets slide over for results and details. */
-:root{color-scheme:light;
-  --bg:light-dark(#FFFFFF,#111113);--ink:light-dark(#2A2622,#F3EFEA);--soft:light-dark(#6B6B70,#A8A8AE);
-  --line:light-dark(#E5E5E5,#2C2C2E);--card:light-dark(#F4F4F2,#1C1C1E);--accent-l:#C94A24;--accent-d:#FF9470;--accent:light-dark(var(--accent-l),var(--accent-d));--onacc:light-dark(#fff,#111113);
-  --warn:light-dark(#9E2B25,#F2A29C);--c:#4F8A3B;--on:#fff}
+:root,:root[data-theme]{color-scheme:light;
+  --bg:#FFFFFF;--ink:#2A2622;--soft:#6B6B70;
+  --line:#E5E5E5;--card:#F4F4F2;--accent-l:#C94A24;--accent-d:#FF9470;--accent:var(--accent-l);--onacc:#fff;
+  --warn:#9E2B25;--c:#4F8A3B;--on:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
@@ -82,7 +82,7 @@ h2{font-size:24px;font-weight:700}
 .post .name{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rx{display:flex;gap:8px;padding:12px 14px;flex-wrap:wrap;align-items:center}
 .rx button{width:auto;min-height:44px;padding:0 14px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:21px}
-.rx button[aria-pressed=true]{background:light-dark(#EDEDEB,#2C2C2E);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.rx button[aria-pressed=true]{background:#EDEDEB;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .feed{display:grid;gap:16px;margin-top:16px}
 /* journal */
 .year{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 8px}.year i{width:16px;height:16px;border-radius:5px}
