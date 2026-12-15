@@ -132,18 +132,23 @@ nav svg{width:22px;height:22px}
 .welcome .art{flex:1;display:grid;place-items:center;min-height:240px}
 .welcome .word{position:relative;isolation:isolate;font:800 clamp(64px,20vw,104px)/1 Outfit,sans-serif;letter-spacing:-3px;padding:.5em .3em}
 .invite{display:grid;gap:8px;background:var(--card);border-radius:18px;padding:16px;font-size:15px}
-.invite .code-big{font-size:28px}
+.invite .code-big{font-size:26px}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:16px}
+.steps b{font-weight:700}
+.banner{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:14px;font-size:15px}
+.banner .grow{flex:1}
 .welcome h1{font-size:clamp(40px,11vw,56px);font-weight:800;letter-spacing:-1.5px}
 </style>
 </head>
 <body>
 <section class="welcome" id="welcome" hidden>
   <div class="art"><span class="word"><svg aria-hidden="true" class="dapples" data-n="9"></svg>Dapple</span></div>
-    <div class="invite" id="inviteNote" hidden>
-    <strong>You've been invited.</strong>
-    <span id="inviteHow"></span>
-    <span class="code-big" id="inviteCode"></span>
-    <button type="button" id="inviteInstall" hidden>Add Dapple to home screen</button>
+    <div class="invite" id="installGate" hidden>
+    <h2 style="font-size:22px">First, add Dapple to your home screen</h2>
+    <ol class="steps" id="installSteps"></ol>
+    <button type="button" id="gateInstall" hidden>Add to home screen</button>
+    <div id="inviteBit" hidden><span class="muted">Your friend's code:</span> <span class="code-big" id="inviteCode"></span></div>
+    <button type="button" class="link" id="gateSkip">Continue in the browser instead</button>
   </div>
   <h1>Find today's colour</h1>
   <p class="muted" style="font-size:17px">Everyone gets the same colour each day. Find it, snap it, and see what your friends found.</p>
@@ -164,6 +169,11 @@ nav svg{width:22px;height:22px}
   </div>
 
   <main id="v-today">
+    <div class="banner" id="homeBanner" hidden>
+      <span class="grow" id="homeBannerText">Add Dapple to your home screen so it's one tap away.</span>
+      <button class="small" id="homeBannerBtn" hidden>Add</button>
+      <button class="link" id="homeBannerClose" aria-label="Dismiss" style="min-height:40px;padding:0 4px">Later</button>
+    </div>
     <section class="chip pop" id="chip" aria-live="polite">
       <div class="face">
         <div class="date" id="date"></div>

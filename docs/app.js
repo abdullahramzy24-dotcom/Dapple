@@ -53,22 +53,43 @@ async function boot() {
 // An invite link carries the friend code after #add-. The code also goes in the join form,
 // because a home screen app (especially on iPhone) does not keep what the browser saw.
 function pendingCode() { try { return localStorage.getItem('dapple.pendingCode') || ''; } catch { return ''; } }
+const isPhone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+function installSteps(withCode) {
+  const open = withCode ? 'Open Dapple from your home screen and put in your friend\'s code.' : 'Open Dapple from your home screen and join there.';
+  return isIOS()
+    ? ['In Safari, tap the <b>Share</b> button (the square with an arrow).', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', open]
+    : ['Tap the <b>three dots</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', open];
+}
 function showWelcome() {
   $('welcome').hidden = false;
   const code = pendingCode();
   $('joinCode').value = code;
-  const fromLinkInBrowser = code && !isStandalone();
-  $('inviteNote').hidden = !fromLinkInBrowser;
-  if (fromLinkInBrowser) {
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    $('inviteCode').textContent = code;
-    $('inviteHow').textContent = ios
-      ? 'Tap the Share button, then Add to Home Screen. Open Dapple from your home screen and put in this friend code:'
-      : 'Add Dapple to your home screen first (three dots, then Add to Home screen), open it from there and put in this friend code:';
-    $('inviteInstall').hidden = !deferredInstall;
+  const gate = isPhone() && !isStandalone();
+  $('installGate').hidden = !gate;
+  $('joinForm').hidden = gate;
+  if (gate) {
+    $('installSteps').innerHTML = installSteps(!!code).map((t) => `<li>${t}</li>`).join('');
+    $('gateInstall').hidden = !deferredInstall;
+    $('inviteBit').hidden = !code; $('inviteCode').textContent = code;
   }
 }
-$('inviteInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('inviteInstall').hidden = true; };
+$('gateInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('gateInstall').hidden = true; };
+$('gateSkip').onclick = () => { $('installGate').hidden = true; $('joinForm').hidden = false; $('joinName').focus(); };
+
+// Inside the app, keep nudging browser users to add it to their home screen (dismissable for a week).
+function renderHomeBanner() {
+  let snoozed = 0; try { snoozed = +localStorage.getItem('dapple.bannerSnooze') || 0; } catch {}
+  const show = isPhone() && !isStandalone() && Date.now() > snoozed;
+  $('homeBanner').hidden = !show;
+  if (!show) return;
+  $('homeBannerBtn').hidden = !deferredInstall;
+  $('homeBannerText').innerHTML = deferredInstall ? 'Add Dapple to your home screen so it\'s one tap away.'
+    : isIOS() ? 'Add Dapple to your home screen: tap <b>Share</b>, then <b>Add to Home Screen</b>.'
+      : 'Add Dapple to your home screen: tap the <b>three dots</b>, then <b>Add to Home screen</b>.';
+}
+$('homeBannerBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; renderHomeBanner(); };
+$('homeBannerClose').onclick = () => { try { localStorage.setItem('dapple.bannerSnooze', String(Date.now() + 7 * 864e5)); } catch {} $('homeBanner').hidden = true; };
 
 $('joinForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
@@ -83,6 +104,7 @@ $('joinForm').addEventListener('submit', async (ev) => {
 
 async function enterApp() {
   $('app').hidden = false; $('nav').hidden = false;
+  renderHomeBanner();
   renderToday();
   try { me = await api.me(); } catch (e) { toast(errText(e)); }
   await refreshPosts();
@@ -287,7 +309,7 @@ $('friendList').onclick = async (ev) => {
   try { await api.removeFriend(b.dataset.rm); renderYou(); } catch (e) { toast(errText(e)); }
 };
 
-addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); if (!$('welcome').hidden && !$('inviteNote').hidden) $('inviteInstall').hidden = false; });
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredInstall = e; renderInstall(); renderHomeBanner(); if (!$('installGate').hidden) $('gateInstall').hidden = false; });
 function renderInstall() {
   const card = $('installCard');
   if (isStandalone()) { card.hidden = true; return; }
