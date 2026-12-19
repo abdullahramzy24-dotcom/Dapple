@@ -27,6 +27,8 @@ Current stage: preparing a three-week friends test (15 to 20 people). The succes
 - `photo_path` must sit in the poster's own folder.
 - Users can change only their own display name, never `is_admin` or their friend code.
 - Photos are re-encoded before upload, which strips location data.
+- Flood limits (in `schema.sql`, keep them when editing): 10 wrong friend codes per person per hour and 200 across everyone; 20 photo uploads per person per hour and 400 stored; posts only for yesterday, today or tomorrow; 20 reports per person per day; 5 alert subscriptions per person.
+- Only the publishable key goes in the app. The secret key, database password, VAPID private key and timer secret never go in this repository.
 
 ## Not built yet
 Account deletion in the app, the native Expo app (an earlier version exists, called Rooted).

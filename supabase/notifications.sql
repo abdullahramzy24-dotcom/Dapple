@@ -21,6 +21,9 @@ begin
   insert into push_subscriptions (endpoint, user_id, p256dh, auth)
   values (p_endpoint, auth.uid(), p_p256dh, p_auth)
   on conflict (endpoint) do update set user_id = auth.uid(), p256dh = excluded.p256dh, auth = excluded.auth;
+  -- Keep at most 5 phones per person, so nobody can flood the list.
+  delete from push_subscriptions where user_id = auth.uid() and endpoint not in (
+    select endpoint from push_subscriptions where user_id = auth.uid() order by created_at desc limit 5);
 end $$;
 
 create or replace function public.remove_push(p_endpoint text)

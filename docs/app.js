@@ -421,7 +421,7 @@ $('shareCode').onclick = async () => {
 async function addFriend(code, fromLink) {
   try {
     const r = await api.addFriend(code);
-    toast({ added: fromLink ? 'You are now friends with the person who invited you.' : 'You are now friends.', already: 'You are already friends.', not_found: 'No one has that code. Check it and try again.', self: "That's your own code." }[r] || 'Done.');
+    toast({ added: fromLink ? 'You are now friends with the person who invited you.' : 'You are now friends.', already: 'You are already friends.', not_found: 'No one has that code. Check it and try again.', self: "That's your own code.", slow_down: 'Too many wrong codes. Wait an hour and try again.' }[r] || 'Done.');
     if (r === 'added') renderYou();
   } catch (e) { toast(fromLink ? 'That invite did not work. Ask your friend for their code and add it on the You tab.' : errText(e)); }
 }

@@ -26,21 +26,21 @@ set request.jwt.sub = 'bbbbbbbb-0000-0000-0000-000000000000';
 select 'bob sees' as who, string_agg(display_name, ', ' order by display_name) as profiles from profiles;
 insert into storage.objects (bucket_id, name) values ('photos', 'bbbbbbbb-0000-0000-0000-000000000000/2026-12-15-1.jpg');
 select 'bob reads own photo before posting' as who, count(*) from storage.objects;
-insert into posts (user_id, day, colour_id, photo_path, nature) values (:B, '2026-12-15', 'moss', 'bbbbbbbb-0000-0000-0000-000000000000/2026-12-15-1.jpg', true);
+insert into posts (user_id, day, colour_id, photo_path, nature) values (:B, current_date, 'moss', 'bbbbbbbb-0000-0000-0000-000000000000/2026-12-15-1.jpg', true);
 
 set request.jwt.sub = 'aaaaaaaa-0000-0000-0000-000000000000';
 select 'alice before posting' as who, (select count(*) from posts) as posts, (select count(*) from storage.objects) as photos;
 insert into storage.objects (bucket_id, name) values ('photos', 'aaaaaaaa-0000-0000-0000-000000000000/2026-12-15-1.jpg');
-insert into posts (user_id, day, colour_id, photo_path) values (:A, '2026-12-15', 'moss', 'aaaaaaaa-0000-0000-0000-000000000000/2026-12-15-1.jpg');
+insert into posts (user_id, day, colour_id, photo_path) values (:A, current_date, 'moss', 'aaaaaaaa-0000-0000-0000-000000000000/2026-12-15-1.jpg');
 select 'alice after posting' as who, (select count(*) from posts) as posts, (select count(*) from storage.objects) as photos;
 insert into reactions (post_id, user_id, emoji) select id, auth.uid(), '💚' from posts where user_id = :B;
 select display_name, posted_days, nature_days from test_stats() order by display_name;
 
 set request.jwt.sub = 'cccccccc-0000-0000-0000-000000000000';
-insert into posts (user_id, day, colour_id, photo_path) values (:C, '2026-12-15', 'moss', 'cccccccc-0000-0000-0000-000000000000/x.jpg');
+insert into posts (user_id, day, colour_id, photo_path) values (:C, current_date, 'moss', 'cccccccc-0000-0000-0000-000000000000/x.jpg');
 select 'carol (stranger)' as who, (select count(*) from posts) as posts, (select count(*) from storage.objects) as photos, (select count(*) from profiles) as profiles;
 do $$ begin
-  insert into posts (user_id, day, colour_id, photo_path) values (auth.uid(), '2026-12-14', 'moss', 'bbbbbbbb-0000-0000-0000-000000000000/2026-12-15-1.jpg');
+  insert into posts (user_id, day, colour_id, photo_path) values (auth.uid(), current_date - 1, 'moss', 'bbbbbbbb-0000-0000-0000-000000000000/2026-12-15-1.jpg');
   raise exception 'SHOULD HAVE FAILED: claim photo';
 exception when insufficient_privilege then raise notice 'ok: cannot claim another person''s photo';
 end $$;
