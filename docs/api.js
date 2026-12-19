@@ -83,6 +83,13 @@ export function realApi({ url, key }) {
       const [a, b] = [uid, id].sort();
       must(await sb.from('friendships').delete().eq('a', a).eq('b', b));
     },
+    async savePush(sub) {
+      const j = sub.toJSON();
+      must(await sb.rpc('save_push', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth }));
+    },
+    async removePush(endpoint) {
+      must(await sb.rpc('remove_push', { p_endpoint: endpoint }));
+    },
     async stats() {
       return must(await sb.rpc('test_stats', { days: 28 }));
     },

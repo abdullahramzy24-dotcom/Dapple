@@ -35,7 +35,7 @@ export function mockApi() {
   [['p1', 0, true], ['p2', 0, true], ['p3', 0, false], ['p1', 1, true], ['p2', 2, false], ['me', 1, true], ['me', 2, true], ['me', 3, false], ['me', 5, true]]
     .forEach(([u, n, nature], i) => {
       const day = ago(n), c = colourFor(day);
-      posts.push({ id: 'x' + i, user_id: u, day, colour_id: c.id, url: swatchPhoto(c.hex, i + 7), coverage: 0.08, palette: [c.hex, '#4E6B3A', '#3F5A30'], nature, created_at: new Date(Date.now() - (n * 24 + 3 + i) * 3600e3).toISOString() });
+      posts.push({ id: 'x' + i, user_id: u, day, colour_id: c.id, url: swatchPhoto(c.hex, i + 7), coverage: 0.62, palette: [c.hex, '#4E6B3A', '#3F5A30'], nature, created_at: new Date(Date.now() - (n * 24 + 3 + i) * 3600e3).toISOString() });
     });
   const nameOf = (id) => (id === 'me' ? me.display_name : people.find((p) => p.id === id)?.display_name || 'Friend');
   const wait = (v) => new Promise((r) => setTimeout(() => r(v), 120));
@@ -79,6 +79,8 @@ export function mockApi() {
       friends.push(p.id); return wait('added');
     },
     async removeFriend(id) { friends = friends.filter((f) => f !== id); return wait(); },
+    async savePush() {},
+    async removePush() {},
     async stats() {
       const all = [{ id: 'me', display_name: me.display_name || 'You' }, ...people];
       return wait(all.map((p) => ({

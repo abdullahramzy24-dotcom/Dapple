@@ -108,14 +108,14 @@ function de([L1,a1,b1],[L2,a2,b2]){
   const dT=30*Math.exp(-(((hb-275)/25)**2)),Rc=2*Math.sqrt(Cbp**7/(Cbp**7+25**7));
   const Sl=1+.015*(Lb-50)**2/Math.sqrt(20+(Lb-50)**2),Sc=1+.045*Cbp,Sh=1+.015*Cbp*T,Rt=-Math.sin(2*dT*Rd)*Rc;
   return Math.sqrt((dL/Sl)**2+(dC/Sc)**2+(dH/Sh)**2+Rt*(dC/Sc)*(dH/Sh))}
-function match(px,target){
+function match(px,target,minCov=0.04){
   const t=lab(hexRgb(target)),cache=new Map(),bk=new Map();let n=0,hit=0,best=1e9,bestRgb=[0,0,0];
   for(let i=0;i+3<px.length;i+=4){const r=px[i],g=px[i+1],b=px[i+2];n++;
     const k=(r>>3)<<10|(g>>3)<<5|b>>3;let l=cache.get(k);if(!l){l=lab([(r&248)+4,(g&248)+4,(b&248)+4]);cache.set(k,l)}
     const d=de(l,t);if(d<=16)hit++;if(d<best){best=d;bestRgb=[r,g,b]}
     const q=(r>>5)<<6|(g>>5)<<3|b>>5,o=bk.get(q)||{n:0,r:0,g:0,b:0};o.n++;o.r+=r;o.g+=g;o.b+=b;bk.set(q,o)}
   const palette=[...bk.values()].sort((a,b)=>b.n-a.n).slice(0,5).map(o=>rgbHex([o.r/o.n,o.g/o.n,o.b/o.n]));
-  const coverage=n?hit/n:0;return{coverage,closest:rgbHex(bestRgb),palette,matched:coverage>=.04}}
+  const coverage=n?hit/n:0;return{coverage,closest:rgbHex(bestRgb),palette,matched:coverage>=minCov}}
 
 const textOn=h=>{const[r,g,b]=hexRgb(h);return(.299*r+.587*g+.114*b)/255>.62?'#1F3A2B':'#FFFFFF'};
 const mix=(h,w,t)=>rgbHex(hexRgb(h).map((v,i)=>v+(hexRgb(w)[i]-v)*t));
@@ -129,10 +129,12 @@ function dropTime(key){const n=mixh(hash('dapple:drop:'+key))%(6*60);return{h:9+
 function dropDate(key){const[y,mo,d]=key.split('-').map(Number),t=dropTime(key);return new Date(y,mo-1,d,t.h,t.m)}
 // Dapple #1 is 15 December 2026, the day it went live.
 function dayNumber(key){const[y,m,d]=key.split('-').map(Number);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(2026,11,15))/864e5)+1}
-// Match score out of 100, from how much of the photo is the day's colour.
-// 4% of the photo (the minimum to count) scores 60; a quarter of the photo or more scores 100.
-function matchScore(coverage){const c=+coverage||0;if(c>=0.04)return Math.min(100,Math.round(60+40*Math.sqrt(Math.min(1,(c-0.04)/0.21))));return Math.max(1,Math.round(c/0.04*59))}
+// The target circle sits in the middle of the photo: its radius is 20% of the photo's width.
+// A find counts when 35% of the circle is the day's colour. Score: 35% scores 60, 85% or more scores 100.
+const CIRCLE_R=0.2, CIRCLE_MIN=0.35;
+function circlePixels(px,w,h){const cx=w/2,cy=h/2,r=CIRCLE_R*w,out=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++){if((x+.5-cx)**2+(y+.5-cy)**2<=r*r){const i=(y*w+x)*4;out.push(px[i],px[i+1],px[i+2],255)}}return out}
+function matchScore(coverage){const c=+coverage||0;if(c>=CIRCLE_MIN)return Math.min(100,Math.round(60+40*Math.sqrt(Math.min(1,(c-CIRCLE_MIN)/0.5))));return Math.max(1,Math.round(c/CIRCLE_MIN*59))}
 const QUICK_MINUTES=30;
 const FEMOJI={red:'🟥',orange:'🟧',yellow:'🟨',green:'🟩',blue:'🟦',purple:'🟪',pink:'🩷',brown:'🟫',white:'⬜',grey:'🩶'};
 const colourById=id=>P.find(p=>p.id===id)||P[0];
-export {P,FAM,FLAB,FSW,esc,keyOf,colourFor,colourById,match,textOn,mix,hexRgb,dropTime,dropDate,dayNumber,matchScore,QUICK_MINUTES,FEMOJI};
+export {P,FAM,FLAB,FSW,esc,keyOf,colourFor,colourById,match,textOn,mix,hexRgb,dropTime,dropDate,dayNumber,matchScore,QUICK_MINUTES,FEMOJI,CIRCLE_R,CIRCLE_MIN,circlePixels};

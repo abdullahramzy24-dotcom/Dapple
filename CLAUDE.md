@@ -17,6 +17,8 @@ Current stage: preparing a three-week friends test (15 to 20 people). The succes
   - `config.js`: Supabase URL and publishable key; empty means demo mode.
   - `sw.js`: offline shell. Bump `CACHE` when shipping changes so phones pick them up.
 - `supabase/schema.sql`: tables, row level security, photo storage. Safe to re-run. Tested by `supabase/tests/privacy_rules.test.sql` against a local Postgres (load `00_local_stubs.sql`, then `schema.sql`; the schema grants its own table permissions).
+- Scoring: only the target circle in the middle of the photo counts (`CIRCLE_R`, `CIRCLE_MIN` in `colour.js`). Photos are cropped to 4:5 so the circle sits in the same place everywhere. The in-app camera (`#s-camera`) falls back to the phone's camera.
+- Daily alerts: `supabase/notifications.sql` (subscriptions table, `save_push`/`remove_push`), Edge Function `supabase/functions/daily-drop` (its drop time copy must match `dropTime` in `colour.js`), and a pg_cron timer every 2 minutes from 07:00 to 16:59 UTC. The VAPID public key is in `config.js`; the private key and timer secret live only in Supabase.
 - Sign-in is Supabase anonymous auth with a display name. Friend codes add friends instantly, both ways.
 - Hosting: GitHub Pages at https://getdapple.github.io (repository getdapple/getdapple.github.io). Settings > Pages > Deploy from a branch > main, /docs.
 
@@ -27,4 +29,4 @@ Current stage: preparing a three-week friends test (15 to 20 people). The succes
 - Photos are re-encoded before upload, which strips location data.
 
 ## Not built yet
-Daily push notifications, account deletion in the app, the native Expo app (an earlier version exists, called Rooted).
+Account deletion in the app, the native Expo app (an earlier version exists, called Rooted).

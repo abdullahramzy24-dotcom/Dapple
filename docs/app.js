@@ -1,5 +1,5 @@
-import { FAM, FLAB, FSW, esc, keyOf, colourFor, colourById, match, textOn, mix, dropDate, dayNumber, matchScore, QUICK_MINUTES, FEMOJI } from './colour.js';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { FAM, FLAB, FSW, esc, keyOf, colourFor, colourById, match, textOn, mix, dropDate, dayNumber, matchScore, QUICK_MINUTES, FEMOJI, CIRCLE_MIN, circlePixels } from './colour.js';
+import { SUPABASE_URL, SUPABASE_KEY, VAPID_PUBLIC_KEY } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const demo = new URLSearchParams(location.search).has('demo') || !SUPABASE_URL;
@@ -75,25 +75,39 @@ async function boot() {
 function pendingCode() { try { return localStorage.getItem('dapple.pendingCode') || ''; } catch { return ''; } }
 const isPhone = () => /android|iphone|ipad|ipod/i.test(navigator.userAgent);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+const IC = {
+  share: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>',
+  add: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>',
+  dots: '<svg class="ic" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+  phone: '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+};
 function installSteps() {
-  const open = 'Open Dapple from your home screen and join there.';
   return isIOS()
-    ? ['In Safari, tap the <b>Share</b> button (the square with an arrow).', 'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.', open]
-    : ['Tap the <b>three dots</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', open];
+    ? [[IC.share, 'Tap <b>Share</b> in Safari (the square with an arrow). On newer iPhones it may be inside the <b>⋯</b> menu.'],
+       [IC.add, 'Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.'],
+       [IC.phone, 'Open <b>Dapple</b> from your home screen and join there.']]
+    : [[IC.dots, 'Tap the <b>three dots</b> at the top right of Chrome.'],
+       [IC.add, 'Tap <b>Add to Home screen</b> or <b>Install app</b>.'],
+       [IC.phone, 'Open <b>Dapple</b> from your home screen and join there.']];
 }
 function showWelcome() {
   $('welcomeWrap').hidden = false;
   const code = pendingCode();
   $('joinCode').value = code;
   $('invitedNote').hidden = !code;
-  $('codeToggle').hidden = !!code;
+  // Opened from the home screen without an invite: show the friend code box straight away.
+  const showCode = !code && isStandalone();
+  $('codeToggle').hidden = !!code || showCode; $('codeBox').hidden = !showCode;
   const gate = isPhone() && !isStandalone();
   $('installGate').hidden = !gate;
   $('joinForm').hidden = gate;
   if (gate) {
-    $('installSteps').innerHTML = installSteps().map((t) => `<li>${t}</li>`).join('');
+    $('installSteps').innerHTML = installSteps().map(([ic, t], i) => `<li><span class="stepnum">${i + 1}</span>${ic}<span>${t}</span></li>`).join('');
     $('gateInstall').hidden = !deferredInstall;
     $('inviteBit').hidden = !code;
+    // On iPhone the home screen app keeps a separate account from Safari, so joining in Safari
+    // leaves people with two accounts (friends on one, photos on the other). Only allow it on Android.
+    $('gateSkip').hidden = isIOS();
   }
 }
 $('gateInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('gateInstall').hidden = true; };
@@ -175,7 +189,7 @@ function renderToday() {
   $('cfam').textContent = FLAB[colour.family]; $('chex').textContent = colour.hex;
   $('tints').innerHTML = strip([mix(colour.hex, '#FFFFFF', 0.55), mix(colour.hex, '#FFFFFF', 0.3), colour.hex, mix(colour.hex, '#000000', 0.25), mix(colour.hex, '#000000', 0.45)]);
   const quickLeft = dropped && new Date() - dropDate(today) <= QUICK_MINUTES * 60e3;
-  $('todoNote').textContent = quickLeft ? 'A patch of it in the frame is enough. Find it within 30 minutes of the drop for a Quick find.' : 'A patch of it in the frame is enough. You have until midnight.';
+  $('todoNote').textContent = quickLeft ? 'Fill the circle with it. Find it within 30 minutes of the drop for a Quick find.' : 'Fill the circle with it. You have until midnight.';
   $('todo').hidden = showMystery || !!mine; $('done').hidden = !mine; $('chip').classList.toggle('small', !!mine);
   if (mine) {
     $('dphoto').src = mine.url; $('dstrip').innerHTML = strip([colour.hex, ...(mine.palette || []).map(safeColour)]);
@@ -185,8 +199,8 @@ function renderToday() {
     $('dquick').hidden = !isQuick(today, mine.created_at);
   }
 }
-$('shoot').onclick = () => $('file').click();
-$('retake').onclick = () => $('file').click();
+$('shoot').onclick = () => openCamera();
+$('retake').onclick = () => openCamera();
 $('revealBtn').onclick = () => {
   try { localStorage.setItem('dapple.revealed', today); } catch {}
   const m = $('mystery'); m.classList.add('peel');
@@ -210,15 +224,29 @@ function loadImg(file) { return new Promise((ok, no) => { const u = URL.createOb
 function canvasOf(im, w) { const s = Math.min(1, w / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
 const toBlob = (c, q) => new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('Could not process the photo.'))), 'image/jpeg', q));
 
-async function onFile(ev) {
-  const file = ev.target.files?.[0]; ev.target.value = ''; if (!file) return;
+// Every photo is cropped to 4:5 (the shape shown everywhere in the app) so the target circle
+// sits in exactly the same place on screen, in the photo and in the score.
+function crop45(src, sw, sh, maxW) {
+  const ratio = 4 / 5; let cw = sw, ch = sw / ratio;
+  if (ch > sh) { ch = sh; cw = sh * ratio; }
+  const c = document.createElement('canvas'), w = Math.min(maxW, Math.round(cw));
+  c.width = w; c.height = Math.round(w / ratio);
+  c.getContext('2d').drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+  return c;
+}
+function analyse(src, sw, sh) {
+  const small = crop45(src, sw, sh, 96), g = small.getContext('2d');
+  const px = g.getImageData(0, 0, small.width, small.height).data;
+  const whole = match(px, colour.hex);
+  const inCircle = match(circlePixels(px, small.width, small.height), colour.hex, CIRCLE_MIN);
+  return { coverage: inCircle.coverage, closest: inCircle.closest, matched: inCircle.matched, palette: whole.palette };
+}
+async function processImage(src, sw, sh) {
   openSheet('s-result');
   $('result').innerHTML = `<div class="busy"><div class="spin"></div>Looking for ${esc(colour.name.toLowerCase())}...</div>`;
   try {
-    const im = await loadImg(file);
-    const small = canvasOf(im, 96), px = small.getContext('2d').getImageData(0, 0, small.width, small.height).data;
-    const res = match(px, colour.hex);
-    const blob = await toBlob(canvasOf(im, 1080), 0.82); // re-encoding also strips location data
+    const res = analyse(src, sw, sh);
+    const blob = await toBlob(crop45(src, sw, sh, 1080), 0.82); // re-encoding also strips location data
     if (pending?.url) URL.revokeObjectURL(pending.url);
     pending = { res, blob, url: URL.createObjectURL(blob) };
     if (!res.matched) misses++;
@@ -228,23 +256,68 @@ async function onFile(ev) {
     $('rClose').onclick = () => closeSheet('s-result');
   }
 }
+async function onFile(ev) {
+  const file = ev.target.files?.[0]; ev.target.value = ''; if (!file) return;
+  try { const im = await loadImg(file); await processImage(im, im.naturalWidth, im.naturalHeight); }
+  catch (e) { toast(errText(e)); }
+}
+
+// ---------- in-app camera with the target circle ----------
+let camStream = null, camTimer = null;
+async function openCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) { $('file').click(); return; }
+  $('camChip').textContent = colour.name;
+  $('camHint').textContent = `Fill the circle with ${colour.name.toLowerCase()}`;
+  openSheet('s-camera');
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+    const v = $('camVideo'); v.srcObject = camStream; await v.play();
+    // Live hint: check the circle a few times a second and light the ring up when it's a match.
+    const probe = document.createElement('canvas');
+    camTimer = setInterval(() => {
+      if (!v.videoWidth) return;
+      const r = analyse(v, v.videoWidth, v.videoHeight);
+      $('camRing').classList.toggle('hit', r.matched);
+      $('camHint').textContent = r.matched ? `That's ${colour.name.toLowerCase()}. Take it!` : `Fill the circle with ${colour.name.toLowerCase()}`;
+    }, 350);
+  } catch (e) {
+    stopCamera(); closeSheet('s-camera');
+    toast("Couldn't open the camera here, so using your phone's camera instead.");
+    $('file').click();
+  }
+}
+function stopCamera() {
+  clearInterval(camTimer); camTimer = null;
+  camStream?.getTracks().forEach((t) => t.stop()); camStream = null;
+  $('camRing').classList.remove('hit');
+}
+$('s-camera').addEventListener('didDismiss', stopCamera);
+$('camClose').onclick = () => closeSheet('s-camera');
+$('camAlt').onclick = () => { closeSheet('s-camera'); $('file').click(); };
+$('camShoot').onclick = async () => {
+  const v = $('camVideo'); if (!v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  closeSheet('s-camera');
+  await processImage(c, c.width, c.height);
+};
 function showResult() {
   const { res, url } = pending, on = textOn(colour.hex);
-  $('result').innerHTML = `<img class="photo pop" style="border-radius:22px" src="${url}" alt="Your photo">
+  $('result').innerHTML = `<div class="shot pop"><img class="photo" src="${url}" alt="Your photo"><span class="target" style="border-color:${res.matched ? colour.hex : '#fff'}"></span></div>
   <div class="strip" style="height:16px">${strip(res.palette)}</div>
   ${res.matched ? `<h2>Found it. That's ${esc(colour.name)}.</h2>
     <p class="muted">Match score <b style="color:var(--ink)">${matchScore(res.coverage)}</b> out of 100${isQuick(today, new Date().toISOString()) ? ', and it counts as a Quick find' : ''}.</p>`
   : `<h2>Not quite ${esc(colour.name)} yet</h2>
     <div class="row muted" style="font-size:15px;flex-wrap:wrap"><span class="sw" style="background:${esc(res.closest)}"></span>closest we saw
     <span class="sw" style="background:${colour.hex}"></span>today's colour</div>
-    <p class="muted">Get closer so the colour fills more of the frame, or find better light.</p>`}
+    <p class="muted">Get the colour to fill more of the circle, or find better light.</p>`}
   ${res.matched || misses >= 2 ? `<ion-item lines="none" style="--background:var(--card);border-radius:16px"><span class="leaf" style="color:var(--ink)">${LEAF}Found it in nature</span><ion-toggle slot="end" id="rNature" aria-label="Found it in nature"></ion-toggle></ion-item>` : ''}
   ${res.matched ? `<ion-button class="colour" id="rKeep" expand="block">Share with friends</ion-button>`
   : `<ion-button id="rRetry" expand="block">Try again</ion-button>
      ${misses >= 2 ? '<ion-button id="rKeep" expand="block" fill="clear" color="medium">The light\'s tricky. Keep it anyway.</ion-button>' : ''}`}
   <ion-button id="rClose" expand="block" fill="outline" color="medium">${res.matched ? 'Not now' : 'Cancel'}</ion-button>`;
   $('rClose').onclick = () => closeSheet('s-result');
-  $('rRetry')?.addEventListener('click', () => $('file').click());
+  $('rRetry')?.addEventListener('click', () => { closeSheet('s-result'); openCamera(); });
   const k = $('rKeep');
   if (k) k.onclick = async () => {
     k.disabled = true; const label = k.textContent; k.textContent = 'Sharing...';
@@ -279,7 +352,7 @@ async function loadFeed() {
     return `<article class="card post" data-id="${esc(p.id)}">
       <div class="head"><span class="dot" style="background:${c.hex}"></span><span class="name">${esc(p.name)}</span>
         ${isQuick(day, p.at) ? '<span class="badge">Quick find</span>' : ''}${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<ion-button data-report fill="clear" size="small" color="medium" style="min-height:32px;font-size:13px">Report</ion-button>'}</div>
-      <img class="photo" loading="lazy" alt="${esc(p.name)}'s ${esc(c.name.toLowerCase())} find" src="${esc(p.url)}">
+      ${p.url ? `<img class="photo" loading="lazy" alt="${esc(p.name)}'s ${esc(c.name.toLowerCase())} find" src="${esc(p.url)}">` : '<div class="photo nophoto">This photo could not load. Pull down to try again.</div>'}
       <div class="rx">${p.mine
         ? `<span class="muted">${p.received.length ? 'Friends sent ' + p.received.map(esc).join(' ') : 'Your find'}</span>`
         : ['🌿', '✨', '💚', '👀'].map((e) => `<button data-e="${e}" aria-pressed="${p.myReaction === e}" aria-label="React ${e}">${e}</button>`).join('')}
@@ -345,7 +418,7 @@ async function renderYou() {
   $('friendList').innerHTML = fr.length
     ? fr.map((f) => `<ion-item><ion-label>${esc(f.name)}</ion-label><ion-button slot="end" fill="clear" size="small" color="medium" data-rm="${esc(f.id)}" data-n="${esc(f.name)}" style="min-height:32px">Remove</ion-button></ion-item>`).join('')
     : '<p class="muted" style="font-size:15px;padding:8px 0">No friends yet. Send your invite link to get started.</p>';
-  renderInstall();
+  renderInstall(); renderAlerts();
 }
 $('saveName').onclick = async () => {
   const n = val('nameInput'); if (!n || n === me?.display_name) return;
@@ -384,6 +457,62 @@ function renderInstall() {
 }
 $('installBtn').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; renderInstall(); };
 
+// ---------- daily drop alerts ----------
+// Phones can only show web notifications from an installed app (on iPhone, iOS 16.4 or later
+// and opened from the home screen), so the card explains that instead of offering the button.
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function b64key(s) {
+  const b = atob((s + '='.repeat((4 - (s.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(b, (c) => c.charCodeAt(0));
+}
+async function currentSub() {
+  if (!pushOK()) return null;
+  const reg = await navigator.serviceWorker.ready;
+  return reg.pushManager.getSubscription();
+}
+async function renderAlerts() {
+  const card = $('alertsCard'), btn = $('alertsBtn'), how = $('alertsHow');
+  card.hidden = false; btn.hidden = false;
+  if (!pushOK()) {
+    btn.hidden = true;
+    how.textContent = isIOS() && !isStandalone()
+      ? 'Add Dapple to your home screen first, then open it from there to turn on the daily alert.'
+      : isIOS() ? 'Your iPhone needs iOS 16.4 or later for alerts. Check Settings > General > Software Update.'
+        : "This browser can't show alerts. Try Chrome.";
+    return;
+  }
+  if (Notification.permission === 'denied') {
+    btn.hidden = true;
+    how.textContent = 'Alerts are blocked for Dapple. Turn them on in your phone settings under Notifications, then come back here.';
+    return;
+  }
+  const sub = await currentSub().catch(() => null);
+  if (sub) { api.savePush(sub).catch(() => {}); } // keeps the alert tied to this account
+  how.textContent = sub ? "Alerts are on. You'll hear when today's colour drops." : "Get a notification the moment today's colour drops, so you can go for a Quick find.";
+  btn.textContent = sub ? 'Turn off alerts' : 'Turn on alerts';
+  btn.fill = sub ? 'outline' : 'solid';
+  btn.dataset.on = sub ? '1' : '';
+}
+$('alertsBtn').onclick = async () => {
+  const btn = $('alertsBtn'); btn.disabled = true;
+  try {
+    if (btn.dataset.on) {
+      const sub = await currentSub();
+      if (sub) { await api.removePush(sub.endpoint).catch(() => {}); await sub.unsubscribe(); }
+      toast('Alerts off.');
+    } else {
+      if (!VAPID_PUBLIC_KEY) { toast('Alerts are not set up yet.'); return; }
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') { toast('No problem. You can turn alerts on here any time.'); return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64key(VAPID_PUBLIC_KEY) });
+      await api.savePush(sub);
+      toast("Alerts on. You'll hear when today's colour drops.");
+    }
+  } catch (e) { toast(errText(e)); }
+  finally { btn.disabled = false; renderAlerts(); }
+};
+
 // ---------- test results (admins) ----------
 $('statsBtn').onclick = async () => {
   openSheet('s-stats');
@@ -416,4 +545,6 @@ $('file').addEventListener('change', onFile);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && keyOf(new Date()) !== today && !$('app').hidden) refreshPosts(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Tapping the daily alert while Dapple is already open: jump to Today, where the reveal is waiting.
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'dapple-drop' && !$('app').hidden) { renderToday(); show('today'); } });
 boot();

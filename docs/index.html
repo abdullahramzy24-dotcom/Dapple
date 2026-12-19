@@ -140,7 +140,11 @@ h2{font-size:24px;font-weight:700}
 .welcome .word{position:relative;isolation:isolate;font:800 clamp(64px,20vw,104px)/1 Outfit,sans-serif;letter-spacing:-3px;padding:.5em .3em}
 .invite{display:grid;gap:8px;background:var(--card);border-radius:18px;padding:16px;font-size:15px}
 .invite .code-big{font-size:26px}
-.steps{margin:0;padding-left:1.3em;display:grid;gap:6px;font-size:16px}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:12px;font-size:16px}
+.steps li{display:grid;grid-template-columns:26px 30px minmax(0,1fr);gap:10px;align-items:center}
+.stepnum{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:800 14px Outfit,sans-serif;display:grid;place-items:center}
+.steps .ic{width:28px;height:28px;color:var(--ink)}
+.nophoto{display:grid;place-items:center;color:var(--soft);font-size:15px;padding:20px;text-align:center}
 .steps b{font-weight:700}
 .banner{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:14px;font-size:15px}
 .banner .grow{flex:1}
@@ -168,6 +172,24 @@ ion-modal ion-content{--padding-top:12px}
 .tab-icon{width:24px;height:24px}
 ion-tab-button{font-weight:600}
 .welcome-wrap{position:fixed;inset:0;overflow-y:auto;background:#fff;z-index:50}
+
+/* in-app camera with the target circle */
+.camera-modal{--width:100%;--height:100%;--border-radius:0}
+.cam{position:relative;width:100%;height:100%;background:#000;overflow:hidden}
+.cam video{position:absolute;left:50%;top:50%;width:100%;aspect-ratio:4/5;transform:translate(-50%,-50%);object-fit:cover;background:#111}
+.cam-ring{position:absolute;left:50%;top:50%;width:40vw;max-width:224px;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:4px solid rgba(255,255,255,.9);box-shadow:0 0 0 9999px rgba(0,0,0,.28);transition:border-color .25s,box-shadow .25s}
+.cam-ring.hit{border-color:var(--c);box-shadow:0 0 0 9999px rgba(0,0,0,.28),0 0 0 6px var(--c)}
+.cam-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px}
+.cam-btn{--color:#fff;min-height:40px}
+.cam-chip{background:var(--c);color:var(--on);font:700 15px Figtree,sans-serif;padding:8px 14px;border-radius:999px}
+.cam-hint{position:absolute;left:0;right:0;top:calc(50% + min(20vw,112px) + 18px);text-align:center;color:#fff;font-weight:600;font-size:16px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.cam-bottom{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:space-between;padding:16px 16px calc(env(safe-area-inset-bottom) + 24px)}
+.cam-alt{width:96px;background:none;border:0;color:#fff;font:600 14px Figtree,sans-serif;text-decoration:underline;cursor:pointer}
+.shutter{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:transparent;padding:5px;cursor:pointer}
+.shutter span{display:block;width:100%;height:100%;border-radius:50%;background:var(--c)}
+.shot{position:relative;border-radius:22px;overflow:hidden}
+.shot .photo{border-radius:0}
+.shot .target{position:absolute;left:50%;top:50%;width:40%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -176,8 +198,8 @@ ion-tab-button{font-weight:600}
   <div class="art"><span class="word"><svg aria-hidden="true" class="dapples" data-n="9"></svg>Dapple</span></div>
   <div class="invite" id="installGate" hidden>
     <h2 style="font-size:22px">First, add Dapple to your home screen</h2>
+    <ion-button id="gateInstall" expand="block" hidden>Install Dapple</ion-button>
     <ol class="steps" id="installSteps"></ol>
-    <ion-button id="gateInstall" expand="block" hidden>Add to home screen</ion-button>
     <p id="inviteBit" class="muted" hidden>You'll be friends with the person who invited you as soon as you join.</p>
     <button type="button" class="link" id="gateSkip">Continue in the browser instead</button>
   </div>
@@ -299,6 +321,11 @@ ion-tab-button{font-weight:600}
               <form class="row" id="addForm"><ion-input class="field grow" id="codeInput" maxlength="6" placeholder="CODE" autocapitalize="characters" fill="solid" style="letter-spacing:3px"></ion-input><ion-button size="small" type="submit">Add</ion-button></form>
               <ion-list id="friendList" lines="full"></ion-list>
             </div></div>
+            <div class="card" id="alertsCard" hidden><div class="in">
+              <h2 style="font-size:20px">Daily alert</h2>
+              <p class="muted" id="alertsHow">Get a notification the moment today's colour drops, so you can go for a Quick find.</p>
+              <ion-button id="alertsBtn" expand="block">Turn on alerts</ion-button>
+            </div></div>
             <div class="card" id="installCard" hidden><div class="in">
               <h2 style="font-size:20px">Add Dapple to your home screen</h2>
               <p class="muted" id="installHow"></p>
@@ -319,6 +346,17 @@ ion-tab-button{font-weight:600}
     </ion-tab-bar>
   </ion-tabs>
 
+  <ion-modal id="s-camera" class="camera-modal"><div class="cam" id="cam">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="cam-ring" id="camRing"></div>
+    <div class="cam-top"><ion-button id="camClose" fill="clear" class="cam-btn">Close</ion-button><span class="cam-chip" id="camChip"></span></div>
+    <p class="cam-hint" id="camHint">Fill the circle with today's colour</p>
+    <div class="cam-bottom">
+      <button class="cam-alt" id="camAlt">Use phone camera</button>
+      <button class="shutter" id="camShoot" aria-label="Take photo"><span></span></button>
+      <span style="width:96px"></span>
+    </div>
+  </div></ion-modal>
   <ion-modal id="s-result"><ion-content class="ion-padding"><div class="inner" id="result"></div></ion-content></ion-modal>
   <ion-modal id="s-fam"><ion-header><ion-toolbar><ion-title id="famTitle"></ion-title><ion-buttons slot="end"><ion-button id="famClose" fill="clear" style="min-height:0">Close</ion-button></ion-buttons></ion-toolbar></ion-header>
     <ion-content class="ion-padding"><div class="pics" id="pics"></div><p class="muted" id="famEmpty" hidden></p></ion-content></ion-modal>
