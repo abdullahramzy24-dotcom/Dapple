@@ -207,18 +207,6 @@ $('revealBtn').onclick = () => {
   setTimeout(() => { m.classList.remove('peel'); renderToday(); $('chip').classList.remove('pop'); void $('chip').offsetWidth; $('chip').classList.add('pop'); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
 };
 
-// A Wordle-style result: no photo, just the colour, score and the week's squares.
-$('shareResult').onclick = async () => {
-  const mine = posts.find((p) => p.day === today); if (!mine) return;
-  const week = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = keyOf(d); const p = posts.find((x) => x.day === k); return p ? FEMOJI[colourById(p.colour_id).family] : '▫️'; }).join('');
-  const bits = ['Match ' + matchScore(mine.coverage)];
-  if (isQuick(today, mine.created_at)) bits.push('Quick find');
-  if (mine.nature) bits.push('found in nature');
-  const text = `Dapple #${dayNumber(today)} ${FEMOJI[colour.family]} ${colour.name}\n${bits.join(' · ')}\n${week}\n${location.origin}${location.pathname}`;
-  try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Result copied. Paste it anywhere.'); } }
-  catch (e) { if (e?.name !== 'AbortError') toast('Could not share just now.'); }
-};
-
 // ---------- taking a photo ----------
 function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('That photo could not be opened. Try taking it again.')); im.src = u; }); }
 function canvasOf(im, w) { const s = Math.min(1, w / im.naturalWidth), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * s); c.height = Math.round(im.naturalHeight * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return c; }
