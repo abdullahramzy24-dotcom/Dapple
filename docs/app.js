@@ -18,10 +18,25 @@ let deferredInstall = null;
 let me = null, posts = [], today = keyOf(new Date()), colour = colourFor(today), feedDay = 'today', pending = null, misses = 0;
 
 // ---------- small helpers ----------
-let toastTimer;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => (t.hidden = true), 3200); }
-function openSheet(id) { $(id).classList.add('on'); document.body.style.overflow = 'hidden'; }
-function closeSheet(id) { $(id).classList.remove('on'); if (!document.querySelector('.sheet.on')) document.body.style.overflow = ''; }
+// Ionic pieces: toasts, full-screen sheets (modals) and confirm dialogs.
+function toast(msg) {
+  const t = document.createElement('ion-toast');
+  t.message = msg; t.duration = 2800; t.position = 'bottom'; t.color = 'dark';
+  if (!$('app').hidden) t.positionAnchor = 'tabBar';
+  document.body.appendChild(t); t.present(); t.addEventListener('didDismiss', () => t.remove());
+}
+function openSheet(id) { const m = $(id); if (m.dataset.open) return; m.dataset.open = '1'; m.addEventListener('didDismiss', () => delete m.dataset.open, { once: true }); m.present(); }
+function closeSheet(id) { $(id).dismiss(); }
+function ask(header, message, ok, danger = false) {
+  return new Promise((resolve) => {
+    const a = document.createElement('ion-alert');
+    a.header = header; a.message = message;
+    a.buttons = [{ text: 'Cancel', role: 'cancel' }, { text: ok, role: 'confirm', cssClass: danger ? 'alert-danger' : '' }];
+    document.body.appendChild(a); a.present();
+    a.addEventListener('didDismiss', (e) => { resolve(e.detail.role === 'confirm'); a.remove(); });
+  });
+}
+const val = (id) => String($(id).value ?? '').trim();
 const errText = (e) => (navigator.onLine === false ? 'You seem to be offline. Try again when you have signal.' : e?.message || 'Something went wrong. Try again.');
 
 
@@ -67,7 +82,7 @@ function installSteps() {
     : ['Tap the <b>three dots</b> at the top right of Chrome.', 'Tap <b>Add to Home screen</b> or <b>Install app</b>.', open];
 }
 function showWelcome() {
-  $('welcome').hidden = false;
+  $('welcomeWrap').hidden = false;
   const code = pendingCode();
   $('joinCode').value = code;
   $('invitedNote').hidden = !code;
@@ -82,8 +97,8 @@ function showWelcome() {
   }
 }
 $('gateInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('gateInstall').hidden = true; };
-$('codeToggle').onclick = () => { $('codeToggle').hidden = true; $('codeBox').hidden = false; $('joinCode').focus(); };
-$('gateSkip').onclick = () => { $('installGate').hidden = true; $('joinForm').hidden = false; $('joinName').focus(); };
+$('codeToggle').onclick = () => { $('codeToggle').hidden = true; $('codeBox').hidden = false; $('joinCode').setFocus?.(); };
+$('gateSkip').onclick = () => { $('installGate').hidden = true; $('joinForm').hidden = false; $('joinName').setFocus?.(); };
 
 // Inside the app, keep nudging browser users to add it to their home screen (dismissable for a week).
 function renderHomeBanner() {
@@ -101,17 +116,17 @@ $('homeBannerClose').onclick = () => { try { localStorage.setItem('dapple.banner
 
 $('joinForm').addEventListener('submit', async (ev) => {
   ev.preventDefault();
-  const name = $('joinName').value.trim();
-  if (!name) return;
+  const name = val('joinName');
+  if (!name) { toast('Type a name first.'); return; }
   const b = $('joinBtn'); b.disabled = true; b.textContent = 'Setting you up...';
-  const code = $('joinCode').value.trim().toUpperCase();
+  const code = val('joinCode').toUpperCase();
   if (code) { try { localStorage.setItem('dapple.pendingCode', code); } catch {} }
-  try { await api.join(name); $('welcome').hidden = true; await enterApp(); }
+  try { await api.join(name); $('welcomeWrap').hidden = true; await enterApp(); }
   catch (e) { toast(errText(e)); b.disabled = false; b.textContent = 'Start dappling'; }
 });
 
 async function enterApp() {
-  $('app').hidden = false; $('nav').hidden = false;
+  $('app').hidden = false;
   renderHomeBanner();
   renderToday();
   try { me = await api.me(); } catch (e) { toast(errText(e)); }
@@ -159,7 +174,6 @@ function renderToday() {
   $('date').textContent = prettyDate(today); $('cname').textContent = colour.name; $('chint').textContent = colour.hint;
   $('cfam').textContent = FLAB[colour.family]; $('chex').textContent = colour.hex;
   $('tints').innerHTML = strip([mix(colour.hex, '#FFFFFF', 0.55), mix(colour.hex, '#FFFFFF', 0.3), colour.hex, mix(colour.hex, '#000000', 0.25), mix(colour.hex, '#000000', 0.45)]);
-  $('shoot').style.background = colour.hex; $('shoot').style.color = on;
   const quickLeft = dropped && new Date() - dropDate(today) <= QUICK_MINUTES * 60e3;
   $('todoNote').textContent = quickLeft ? 'A patch of it in the frame is enough. Find it within 30 minutes of the drop for a Quick find.' : 'A patch of it in the frame is enough. You have until midnight.';
   $('todo').hidden = showMystery || !!mine; $('done').hidden = !mine; $('chip').classList.toggle('small', !!mine);
@@ -171,6 +185,8 @@ function renderToday() {
     $('dquick').hidden = !isQuick(today, mine.created_at);
   }
 }
+$('shoot').onclick = () => $('file').click();
+$('retake').onclick = () => $('file').click();
 $('revealBtn').onclick = () => {
   try { localStorage.setItem('dapple.revealed', today); } catch {}
   const m = $('mystery'); m.classList.add('peel');
@@ -208,7 +224,7 @@ async function onFile(ev) {
     if (!res.matched) misses++;
     showResult();
   } catch (e) {
-    $('result').innerHTML = `<p class="muted">${esc(errText(e))}</p><button id="rClose">Close</button>`;
+    $('result').innerHTML = `<p class="muted">${esc(errText(e))}</p><ion-button id="rClose" expand="block">Close</ion-button>`;
     $('rClose').onclick = () => closeSheet('s-result');
   }
 }
@@ -222,13 +238,13 @@ function showResult() {
     <div class="row muted" style="font-size:15px;flex-wrap:wrap"><span class="sw" style="background:${esc(res.closest)}"></span>closest we saw
     <span class="sw" style="background:${colour.hex}"></span>today's colour</div>
     <p class="muted">Get closer so the colour fills more of the frame, or find better light.</p>`}
-  ${res.matched || misses >= 2 ? `<label class="toggle"><span class="leaf" style="color:var(--ink)">${LEAF}Found it in nature</span><input type="checkbox" id="rNature" role="switch"></label>` : ''}
-  ${res.matched ? `<button id="rKeep" style="background:${colour.hex};color:${on}">Share with friends</button>`
-  : `<label class="btn">Try again<input type="file" accept="image/*" capture="environment" id="file3"></label>
-     ${misses >= 2 ? '<button class="link" id="rKeep">The light\'s tricky. Keep it anyway.</button>' : ''}`}
-  <button class="ghost" id="rClose">${res.matched ? 'Not now' : 'Cancel'}</button>`;
+  ${res.matched || misses >= 2 ? `<ion-item lines="none" style="--background:var(--card);border-radius:16px"><span class="leaf" style="color:var(--ink)">${LEAF}Found it in nature</span><ion-toggle slot="end" id="rNature" aria-label="Found it in nature"></ion-toggle></ion-item>` : ''}
+  ${res.matched ? `<ion-button class="colour" id="rKeep" expand="block">Share with friends</ion-button>`
+  : `<ion-button id="rRetry" expand="block">Try again</ion-button>
+     ${misses >= 2 ? '<ion-button id="rKeep" expand="block" fill="clear" color="medium">The light\'s tricky. Keep it anyway.</ion-button>' : ''}`}
+  <ion-button id="rClose" expand="block" fill="outline" color="medium">${res.matched ? 'Not now' : 'Cancel'}</ion-button>`;
   $('rClose').onclick = () => closeSheet('s-result');
-  $('file3')?.addEventListener('change', onFile);
+  $('rRetry')?.addEventListener('click', () => $('file').click());
   const k = $('rKeep');
   if (k) k.onclick = async () => {
     k.disabled = true; const label = k.textContent; k.textContent = 'Sharing...';
@@ -244,13 +260,13 @@ function showResult() {
 async function loadFeed() {
   const d = new Date(); if (feedDay === 'yesterday') d.setDate(d.getDate() - 1);
   const day = keyOf(d), box = $('feed');
-  $('dToday').setAttribute('aria-pressed', feedDay === 'today'); $('dYest').setAttribute('aria-pressed', feedDay === 'yesterday');
+  $('daySeg').value = feedDay;
   const postedThatDay = posts.some((p) => p.day === day);
   if (!postedThatDay) {
     const isToday = feedDay === 'today', on = textOn(colour.hex);
     box.innerHTML = `<div class="card"><div class="in"><h2 style="font-size:20px">${isToday ? 'Find yours first' : 'You skipped yesterday'}</h2>
       <p class="muted">${isToday ? `Your friends' ${esc(colour.name.toLowerCase())} finds unlock once you've found your own.` : 'You only see the days you joined in on.'}</p>
-      ${isToday ? `<button id="gateGo" style="background:${colour.hex};color:${on}">Go to today's colour</button>` : ''}</div></div>`;
+      ${isToday ? `<ion-button class="colour" id="gateGo" expand="block">Go to today's colour</ion-button>` : ''}</div></div>`;
     $('gateGo')?.addEventListener('click', () => show('today'));
     return;
   }
@@ -262,7 +278,7 @@ async function loadFeed() {
     const c = colourById(p.colourId);
     return `<article class="card post" data-id="${esc(p.id)}">
       <div class="head"><span class="dot" style="background:${c.hex}"></span><span class="name">${esc(p.name)}</span>
-        ${isQuick(day, p.at) ? '<span class="badge">Quick find</span>' : ''}${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<button class="link" data-report style="font-size:13px;min-height:36px;padding:0 0 0 6px">Report</button>'}</div>
+        ${isQuick(day, p.at) ? '<span class="badge">Quick find</span>' : ''}${p.nature ? `<span class="leaf" title="Found in nature">${LEAF}</span>` : ''}<span class="muted">${esc(timeOf(p.at))}</span>${p.mine ? '' : '<ion-button data-report fill="clear" size="small" color="medium" style="min-height:32px;font-size:13px">Report</ion-button>'}</div>
       <img class="photo" loading="lazy" alt="${esc(p.name)}'s ${esc(c.name.toLowerCase())} find" src="${esc(p.url)}">
       <div class="rx">${p.mine
         ? `<span class="muted">${p.received.length ? 'Friends sent ' + p.received.map(esc).join(' ') : 'Your find'}</span>`
@@ -274,9 +290,9 @@ async function loadFeed() {
 }
 $('feed').addEventListener('click', async (ev) => {
   const art = ev.target.closest('.post'); if (!art) return;
-  const id = art.dataset.id, b = ev.target.closest('button'); if (!b) return;
+  const id = art.dataset.id, b = ev.target.closest('button, ion-button'); if (!b) return;
   if (b.hasAttribute('data-report')) {
-    if (!confirm('Report this photo? It will be reviewed.')) return;
+    if (!(await ask('Report this photo?', 'It will be reviewed.', 'Report', true))) return;
     try { await api.report(id); toast('Thanks. It has been reported.'); } catch (e) { toast(errText(e)); }
     return;
   }
@@ -286,8 +302,8 @@ $('feed').addEventListener('click', async (ev) => {
   if (!was) b.setAttribute('aria-pressed', 'true');
   try { await api.react(id, was ? null : e); } catch (err) { toast(errText(err)); }
 });
-$('dToday').onclick = () => { feedDay = 'today'; loadFeed(); };
-$('dYest').onclick = () => { feedDay = 'yesterday'; loadFeed(); };
+$('daySeg').addEventListener('ionChange', (e) => { feedDay = e.detail.value; loadFeed(); });
+$('feedRefresher').addEventListener('ionRefresh', async (e) => { await refreshPosts(); await loadFeed(); e.target.complete(); });
 
 // ---------- journal ----------
 function renderJournal() {
@@ -313,7 +329,7 @@ $('fams').onclick = (ev) => {
 $('pics').onclick = (ev) => {
   const b = ev.target.closest('button[data-d]'); if (!b) return;
   const p = posts.find((x) => x.day === b.dataset.d); if (!p) return; const c = colourById(p.colour_id);
-  $('one').innerHTML = `<div class="bar"><h2>${esc(c.name)}</h2><button class="ghost small" id="oClose">Close</button></div>
+  $('one').innerHTML = `<div class="bar"><h2>${esc(c.name)}</h2><ion-button id="oClose" size="small" fill="outline" color="medium">Close</ion-button></div>
     <img class="photo" style="border-radius:22px" alt="" src="${esc(p.url)}"><div class="strip" style="height:16px">${strip([c.hex, ...(p.palette || []).map(safeColour)])}</div>
     <p class="muted">${esc(prettyDate(p.day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}${p.nature ? ' · found in nature' : ''}</p>`;
   $('oClose').onclick = () => closeSheet('s-one');
@@ -327,12 +343,12 @@ async function renderYou() {
   let fr = [];
   try { fr = await api.friends(); } catch (e) { toast(errText(e)); }
   $('friendList').innerHTML = fr.length
-    ? fr.map((f) => `<div class="row"><span class="grow">${esc(f.name)}</span><button class="link" data-rm="${esc(f.id)}" data-n="${esc(f.name)}">Remove</button></div>`).join('')
-    : '<p class="muted" style="font-size:15px">No friends yet. Send your invite link to get started.</p>';
+    ? fr.map((f) => `<ion-item><ion-label>${esc(f.name)}</ion-label><ion-button slot="end" fill="clear" size="small" color="medium" data-rm="${esc(f.id)}" data-n="${esc(f.name)}" style="min-height:32px">Remove</ion-button></ion-item>`).join('')
+    : '<p class="muted" style="font-size:15px;padding:8px 0">No friends yet. Send your invite link to get started.</p>';
   renderInstall();
 }
 $('saveName').onclick = async () => {
-  const n = $('nameInput').value.trim(); if (!n || n === me?.display_name) return;
+  const n = val('nameInput'); if (!n || n === me?.display_name) return;
   try { await api.rename(n); me.display_name = n; toast('Name saved.'); } catch (e) { toast(errText(e)); }
 };
 $('shareCode').onclick = async () => {
@@ -348,10 +364,10 @@ async function addFriend(code, fromLink) {
     if (r === 'added') renderYou();
   } catch (e) { toast(fromLink ? 'That invite did not work. Ask your friend for their code and add it on the You tab.' : errText(e)); }
 }
-$('addForm').addEventListener('submit', async (ev) => { ev.preventDefault(); const c = $('codeInput').value.trim(); if (c.length < 6) return; $('codeInput').value = ''; await addFriend(c); });
+$('addForm').addEventListener('submit', async (ev) => { ev.preventDefault(); const c = val('codeInput'); if (c.length < 6) { toast('Friend codes are 6 letters and numbers.'); return; } $('codeInput').value = ''; await addFriend(c); });
 $('friendList').onclick = async (ev) => {
   const b = ev.target.closest('[data-rm]'); if (!b) return;
-  if (!confirm(`Remove ${b.dataset.n}? You will stop seeing each other's finds.`)) return;
+  if (!(await ask(`Remove ${b.dataset.n}?`, "You will stop seeing each other's finds.", 'Remove', true))) return;
   try { await api.removeFriend(b.dataset.rm); renderYou(); } catch (e) { toast(errText(e)); }
 };
 
@@ -373,13 +389,13 @@ $('statsBtn').onclick = async () => {
   openSheet('s-stats');
   $('stats').innerHTML = '<div class="busy"><div class="spin"></div>Loading results...</div>';
   let rows;
-  try { rows = await api.stats(); } catch (e) { $('stats').innerHTML = `<p class="muted">${esc(errText(e))}</p><button id="stClose">Close</button>`; $('stClose').onclick = () => closeSheet('s-stats'); return; }
+  try { rows = await api.stats(); } catch (e) { $('stats').innerHTML = `<p class="muted">${esc(errText(e))}</p><ion-button id="stClose" expand="block">Close</ion-button>`; $('stClose').onclick = () => closeSheet('s-stats'); return; }
   const days = [...Array(28)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 27 + i); return keyOf(d); });
   const last7 = days.slice(-7);
   const active7 = rows.filter((r) => r.posted_days.some((d) => last7.includes(d))).length;
   const habit = rows.filter((r) => r.posted_days.filter((d) => last7.includes(d)).length >= 4).length;
   const pct = rows.length ? Math.round((habit / rows.length) * 100) : 0;
-  $('stats').innerHTML = `<div class="bar"><h2>Test results</h2><button class="ghost small" id="stClose">Close</button></div>
+  $('stats').innerHTML = `<div class="bar"><h2>Test results</h2><ion-button id="stClose" size="small" fill="outline" color="medium">Close</ion-button></div>
     <div class="kpis"><div class="kpi"><b>${rows.length}</b><span>joined</span></div><div class="kpi"><b>${active7}</b><span>posted in the last 7 days</span></div><div class="kpi"><b>${pct}%</b><span>posted 4 or more of the last 7 days</span></div></div>
     <p class="muted" style="font-size:14px">Last 28 days, oldest on the left. Dark squares are posts; green ones were found in nature.</p>
     <div class="sgrid">${rows.map((r) => `<div class="srow"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.display_name)}</span>
@@ -389,18 +405,14 @@ $('statsBtn').onclick = async () => {
 };
 
 // ---------- navigation ----------
-function show(v) {
-  for (const x of ['today', 'friends', 'journal', 'you']) {
-    $('v-' + x).hidden = x !== v;
-    if (x === v) $('t-' + x).setAttribute('aria-current', 'page'); else $('t-' + x).removeAttribute('aria-current');
-  }
-  scrollTo(0, 0);
+function show(v) { $('tabs').select(v); }
+$('tabs').addEventListener('ionTabsDidChange', (e) => {
+  const v = e.detail.tab;
   if (v === 'friends') loadFeed();
   if (v === 'you') renderYou();
-}
-for (const x of ['today', 'friends', 'journal', 'you']) $('t-' + x).onclick = () => show(x);
+});
 $('toFriends').onclick = () => { feedDay = 'today'; show('friends'); };
-$('file').addEventListener('change', onFile); $('file2').addEventListener('change', onFile);
+$('file').addEventListener('change', onFile);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && keyOf(new Date()) !== today && !$('app').hidden) refreshPosts(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

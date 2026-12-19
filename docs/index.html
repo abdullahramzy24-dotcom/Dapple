@@ -21,6 +21,8 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Dapple</title>
+<link rel="stylesheet" href="vendor/ionic.bundle.css">
+<script type="module" src="vendor/ionic/ionic.esm.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
@@ -38,16 +40,16 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Outfit,system-ui,sans-serif;margin:0;line-height:1.05;text-wrap:balance}
 p{margin:0}
-button,label.btn{font:600 17px/1 Figtree,system-ui,sans-serif;border:0;border-radius:999px;min-height:52px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--accent);color:var(--onacc);width:100%;position:relative}
-button:disabled{opacity:.55}
+button.btn,label.btn{font:600 17px/1 Figtree,system-ui,sans-serif;border:0;border-radius:999px;min-height:52px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--accent);color:var(--onacc);width:100%;position:relative}
+button.btn:disabled{opacity:.55}
 button:focus-visible,label.btn:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .ghost{background:transparent!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.5px var(--line)}
-.link{background:none;color:var(--soft);text-decoration:underline;min-height:44px;font-weight:500;font-size:15px;width:auto}
+.link{border:0;cursor:pointer;font-family:inherit;background:none;color:var(--soft);text-decoration:underline;min-height:44px;font-weight:500;font-size:15px;width:auto}
 .small{min-height:40px;font-size:15px;padding:0 16px;width:auto}
 input[type=text]{font:500 17px Figtree,system-ui,sans-serif;width:100%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 [hidden]{display:none!important}
-.wrap{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 100px)}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 32px}
 .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:10px}
 .mark{position:relative;font:800 22px Outfit,sans-serif;letter-spacing:-.4px;padding:4px 10px;isolation:isolate}
 .mark svg,.art svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible}
@@ -76,31 +78,23 @@ h2{font-size:24px;font-weight:700}
 .sw{display:inline-block;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
 .leaf{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--accent)}
 .leaf svg{width:16px;height:16px}
-/* nature toggle */
-.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border-radius:16px;padding:12px 14px;min-height:56px;cursor:pointer;font-weight:600}
-.toggle input{appearance:none;width:52px;height:32px;border-radius:999px;background:var(--line);position:relative;flex:none;cursor:pointer;transition:background .2s}
-.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
-.toggle input:checked{background:var(--accent)}.toggle input:checked::after{transform:translateX(20px)}
 /* friends feed */
-.seg{display:inline-flex;background:var(--card);border-radius:999px;padding:4px;gap:4px}
-.seg button{min-height:40px;width:auto;background:none;color:var(--ink);font-size:15px;padding:0 18px}
-.seg button[aria-pressed=true]{background:var(--accent);color:var(--onacc)}
 .post .head{display:flex;align-items:center;gap:10px;padding:14px}
 .post .dot{width:22px;height:22px;border-radius:50%;flex:none}
 .post .name{font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rx{display:flex;gap:8px;padding:12px 14px;flex-wrap:wrap;align-items:center}
-.rx button{width:auto;min-height:44px;padding:0 14px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:21px}
+.rx button{border:0;border-radius:999px;cursor:pointer;width:auto;min-height:44px;padding:0 14px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line);font-size:21px}
 .rx button[aria-pressed=true]{background:#EDEDEB;box-shadow:inset 0 0 0 1.5px var(--accent)}
 .feed{display:grid;gap:16px;margin-top:16px}
 /* journal */
 .year{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 8px}.year i{width:16px;height:16px;border-radius:5px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
-.fam{aspect-ratio:1;border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;min-height:0;width:auto;background:var(--fc);color:var(--fg)}
+.fam{position:relative;border:0;cursor:pointer;font-family:inherit;aspect-ratio:1;border-radius:22px;padding:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;min-height:0;width:auto;background:var(--fc);color:var(--fg)}
 .fam h3{font-size:21px;font-weight:700}.fam span{opacity:.85;font-size:15px;font-weight:500}
 .thumbs{position:absolute;top:14px;left:14px;display:flex}
 .thumbs img{width:42px;height:42px;border-radius:11px;object-fit:cover;margin-right:-12px;border:2px solid rgba(255,255,255,.85)}
 .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.pics button{padding:0;min-height:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--line)}
+.pics button{position:relative;border:0;cursor:pointer;padding:0;min-height:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--line)}
 .pics img{width:100%;height:100%;object-fit:cover;display:block}
 .pics i{position:absolute;right:6px;bottom:6px;width:14px;height:14px;border-radius:7px;border:2px solid #fff}
 /* you */
@@ -117,10 +111,7 @@ h2{font-size:24px;font-weight:700}
 .days i.on{background:var(--ink)}.days i.nat{background:var(--accent)}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kpi{background:var(--card);border-radius:16px;padding:12px}.kpi b{display:block;font:800 26px Outfit,sans-serif}.kpi span{font-size:13px;color:var(--soft)}
-/* sheets, nav, toast */
-.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;overflow-y:auto;padding:calc(env(safe-area-inset-top) + 14px) 18px calc(env(safe-area-inset-bottom) + 24px);display:none}
-.sheet.on{display:block}
-.sheet .inner{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.inner{max-width:560px;margin:0 auto;display:grid;gap:14px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .busy{display:grid;place-items:center;min-height:50vh;color:var(--soft);gap:14px;text-align:center}
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--c);animation:sp .9s linear infinite}
@@ -143,11 +134,6 @@ h2{font-size:24px;font-weight:700}
 .pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.95);opacity:.4}}
 @media (prefers-reduced-motion:reduce){.pop,.spin,.dapples circle,.peel{animation:none}.chip{transition:none}}
-nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(env(safe-area-inset-bottom) + 6px)}
-nav button{background:none;color:var(--soft);flex:1;max-width:140px;min-height:52px;flex-direction:column;gap:3px;font-size:12px;font-weight:600;padding:0}
-nav button[aria-current=page]{color:var(--ink)}
-nav svg{width:22px;height:22px}
-.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--accent);color:var(--onacc);padding:12px 18px;border-radius:14px;font-weight:600;font-size:15px;z-index:40;max-width:min(90vw,420px);text-align:center}
 /* welcome */
 .welcome{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:calc(env(safe-area-inset-top) + 24px) 22px calc(env(safe-area-inset-bottom) + 28px);max-width:560px;margin:0 auto;gap:16px}
 .welcome .art{flex:1;display:grid;place-items:center;min-height:240px}
@@ -159,15 +145,39 @@ nav svg{width:22px;height:22px}
 .banner{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:14px;font-size:15px}
 .banner .grow{flex:1}
 .welcome h1{font-size:clamp(40px,11vw,56px);font-weight:800;letter-spacing:-1.5px}
+
+/* Ionic theme: Dapple's coral as the primary colour, our fonts, always light. */
+:root{--ion-font-family:Figtree,system-ui,sans-serif;--ion-background-color:#FFFFFF;--ion-text-color:#2A2622;
+  --ion-color-primary:#C94A24;--ion-color-primary-rgb:201,74,36;--ion-color-primary-contrast:#FFFFFF;--ion-color-primary-contrast-rgb:255,255,255;
+  --ion-color-primary-shade:#B14120;--ion-color-primary-tint:#CE5C3A;
+  --ion-color-medium:#6B6B70;--ion-toolbar-background:#FFFFFF;--ion-tab-bar-background:rgba(255,255,255,.94);--ion-tab-bar-color:#8A8A90;--ion-tab-bar-color-selected:#2A2622;
+  --ion-item-background:transparent;--ion-border-color:#E5E5E5}
+ion-toolbar{--border-width:0;--min-height:56px}
+ion-title.mark-title{font:800 22px Outfit,sans-serif;letter-spacing:-.4px}
+ion-title{font-family:Outfit,system-ui,sans-serif}
+ion-button{--border-radius:999px;font-weight:600;text-transform:none;letter-spacing:0;min-height:50px;font-size:17px;margin:0}
+ion-button[size=small]{min-height:36px;font-size:15px}
+ion-button.colour{--background:var(--c);--background-activated:var(--c);--color:var(--on)}
+ion-segment{--background:var(--card)}
+html.ios ion-segment-button{--color-checked:#fff}
+ion-segment-button{--indicator-color:var(--ion-color-primary);--color-checked:var(--ion-color-primary);text-transform:none;font-weight:600;min-width:96px}
+ion-input.field{--background:var(--card);--border-radius:14px;--padding-start:16px;--padding-end:16px;--highlight-color-focused:var(--ion-color-primary);font-size:17px;min-height:52px}
+ion-toggle{--track-background-checked:var(--ion-color-primary)}
+ion-modal ion-content{--padding-top:12px}
+.toolbar-pill{margin-right:12px}
+.tab-icon{width:24px;height:24px}
+ion-tab-button{font-weight:600}
+.welcome-wrap{position:fixed;inset:0;overflow-y:auto;background:#fff;z-index:50}
 </style>
 </head>
 <body>
-<section class="welcome" id="welcome" hidden>
+<div class="welcome-wrap" id="welcomeWrap" hidden>
+<section class="welcome" id="welcome">
   <div class="art"><span class="word"><svg aria-hidden="true" class="dapples" data-n="9"></svg>Dapple</span></div>
-    <div class="invite" id="installGate" hidden>
+  <div class="invite" id="installGate" hidden>
     <h2 style="font-size:22px">First, add Dapple to your home screen</h2>
     <ol class="steps" id="installSteps"></ol>
-    <button type="button" id="gateInstall" hidden>Add to home screen</button>
+    <ion-button id="gateInstall" expand="block" hidden>Add to home screen</ion-button>
     <p id="inviteBit" class="muted" hidden>You'll be friends with the person who invited you as soon as you join.</p>
     <button type="button" class="link" id="gateSkip">Continue in the browser instead</button>
   </div>
@@ -175,125 +185,148 @@ nav svg{width:22px;height:22px}
   <p class="muted" style="font-size:17px">Everyone gets the same colour each day. Find it, snap it, and see what your friends found.</p>
   <form id="joinForm" class="stack" style="gap:10px">
     <label class="label" for="joinName">What do you want to be known as?</label>
-    <input type="text" id="joinName" maxlength="40" autocomplete="given-name" placeholder="Your name" required>
+    <ion-input class="field" id="joinName" maxlength="40" autocomplete="given-name" placeholder="Your name" fill="solid"></ion-input>
     <p class="muted" id="invitedNote" hidden style="font-size:15px">You were invited, so you'll be friends with them as soon as you join.</p>
     <button type="button" class="link" id="codeToggle" style="justify-self:start;padding:0">Have a friend's code?</button>
     <div id="codeBox" class="stack" style="gap:8px" hidden>
       <label class="label" for="joinCode">Friend's code</label>
-      <input type="text" id="joinCode" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="e.g. A1B2C3" style="letter-spacing:3px">
+      <ion-input class="field" id="joinCode" maxlength="6" autocapitalize="characters" placeholder="e.g. A1B2C3" fill="solid" style="letter-spacing:3px"></ion-input>
     </div>
-    <button type="submit" id="joinBtn">Start dappling</button>
+    <ion-button type="submit" id="joinBtn" expand="block">Start dappling</ion-button>
   </form>
   <p class="note">No email or password. Your account lives on this phone, so add Dapple to your home screen first.</p>
 </section>
-
-<div class="wrap" id="app" hidden>
-  <div class="top">
-    <div class="mark"><svg aria-hidden="true" class="dapples" data-n="5"></svg>Dapple</div>
-    <div class="pill" id="streak" hidden></div>
-  </div>
-
-  <main id="v-today">
-    <div class="banner" id="homeBanner" hidden>
-      <span class="grow" id="homeBannerText">Add Dapple to your home screen so it's one tap away.</span>
-      <button class="small" id="homeBannerBtn" hidden>Add</button>
-      <button class="link" id="homeBannerClose" aria-label="Dismiss" style="min-height:40px;padding:0 4px">Later</button>
-    </div>
-    <section class="mystery pop" id="mystery" hidden aria-live="polite">
-      <svg aria-hidden="true" class="dapples big" data-n="9"></svg>
-      <div class="mface">
-        <div class="date" id="mdate"></div>
-        <div class="mnum" id="mnum"></div>
-        <h1 id="mtitle">Today's colour drops soon</h1>
-        <p id="mtext">It drops at a surprise time between 9am and 3pm, the same moment for everyone.</p>
-        <button id="revealBtn" hidden>Tap to reveal</button>
-      </div>
-    </section>
-    <section class="chip pop" id="chip" aria-live="polite">
-      <div class="face">
-        <div class="date"><span id="dnum"></span> · <span id="date"></span></div>
-        <div class="lbl">Today's colour</div>
-        <h1 id="cname"></h1>
-        <p class="hint" id="chint"></p>
-      </div>
-      <div class="tints" id="tints"></div>
-      <div class="code"><span id="cfam"></span><span id="chex"></span></div>
-    </section>
-    <div class="act" id="todo">
-      <label class="btn" id="shoot">Take the photo<input type="file" accept="image/*" capture="environment" id="file"></label>
-      <p class="note" id="todoNote">A patch of it in the frame is enough. Find it within 30 minutes of the drop for a Quick find.</p>
-    </div>
-    <div class="act" id="done" hidden>
-      <div class="card">
-        <img class="photo" id="dphoto" alt="Today's find">
-        <div class="in">
-          <div class="strip" id="dstrip"></div>
-          <div class="row"><h2 class="grow" id="dtitle">Found it</h2><span class="leaf" id="dleaf" hidden></span></div>
-          <div class="row" style="flex-wrap:wrap;gap:8px"><span class="score" id="dscore"></span><span class="badge" id="dquick" hidden>Quick find</span></div>
-          <button id="shareResult">Share my result</button>
-          <button class="ghost" id="toFriends">See what friends found</button>
-          <label class="btn ghost">Retake<input type="file" accept="image/*" capture="environment" id="file2"></label>
-        </div>
-      </div>
-    </div>
-  </main>
-
-  <main id="v-friends" hidden>
-    <div class="bar"><h2 style="font-size:32px">Friends</h2>
-      <div class="seg" role="group" aria-label="Day"><button id="dToday" aria-pressed="true">Today</button><button id="dYest" aria-pressed="false">Yesterday</button></div>
-    </div>
-    <div class="feed" id="feed"></div>
-  </main>
-
-  <main id="v-journal" hidden>
-    <h2 style="font-size:32px">Your colours</h2>
-    <p class="muted" id="jcount" style="margin-top:6px"></p>
-    <div class="year" id="year"></div>
-    <div class="grid" id="fams"></div>
-  </main>
-
-  <main id="v-you" hidden class="stack">
-    <h2 style="font-size:32px">You</h2>
-    <div class="card"><div class="in">
-      <label class="label" for="nameInput">Your name</label>
-      <div class="row"><input type="text" id="nameInput" maxlength="40" class="grow"><button class="small" id="saveName">Save</button></div>
-    </div></div>
-    <div class="card"><div class="in">
-      <span class="label">Your friend code</span>
-      <div class="row"><span class="code-big grow" id="myCode"></span><button class="small" id="shareCode">Invite</button></div>
-      <p class="muted" style="font-size:15px">Anyone with your code or invite link becomes your friend straight away.</p>
-    </div></div>
-    <div class="card"><div class="in">
-      <label class="label" for="codeInput">Add a friend</label>
-      <form class="row" id="addForm"><input type="text" id="codeInput" maxlength="6" placeholder="CODE" autocapitalize="characters" class="grow" style="letter-spacing:3px"><button class="small" type="submit">Add</button></form>
-      <div class="list" id="friendList"></div>
-    </div></div>
-    <div class="card" id="installCard" hidden><div class="in">
-      <h2 style="font-size:20px">Add Dapple to your home screen</h2>
-      <p class="muted" id="installHow"></p>
-      <button id="installBtn" hidden>Install Dapple</button>
-    </div></div>
-    <button class="ghost" id="statsBtn" hidden>Test results</button>
-    <p class="note" style="font-size:13px">Dapple test version. Photos are only visible to your friends. To delete your account and photos, message the person who invited you.</p>
-  </main>
 </div>
 
-<nav id="nav" hidden>
-  <button id="t-today" aria-current="page"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg>Today</button>
-  <button id="t-friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.5" cy="12" r="6"/><circle cx="16" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>Friends</button>
-  <button id="t-journal"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>Journal</button>
-  <button id="t-you"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg>You</button>
-</nav>
+<ion-app id="app" hidden>
+  <ion-tabs id="tabs">
+    <ion-tab tab="today">
+      <div class="ion-page">
+        <ion-header><ion-toolbar>
+          <ion-title class="mark-title"><span class="mark"><svg aria-hidden="true" class="dapples" data-n="5"></svg>Dapple</span></ion-title>
+          <div slot="end" class="pill toolbar-pill" id="streak" hidden></div>
+        </ion-toolbar></ion-header>
+        <ion-content>
+          <div class="wrap">
+            <div class="banner" id="homeBanner" hidden>
+              <span class="grow" id="homeBannerText"></span>
+              <ion-button size="small" id="homeBannerBtn" hidden>Add</ion-button>
+              <button class="link" id="homeBannerClose" aria-label="Dismiss" style="min-height:40px;padding:0 4px">Later</button>
+            </div>
+            <section class="mystery pop" id="mystery" hidden aria-live="polite">
+              <svg aria-hidden="true" class="dapples big" data-n="9"></svg>
+              <div class="mface">
+                <div class="date" id="mdate"></div>
+                <div class="mnum" id="mnum"></div>
+                <h1 id="mtitle">Today's colour drops soon</h1>
+                <p id="mtext"></p>
+                <ion-button id="revealBtn" expand="block" hidden>Tap to reveal</ion-button>
+              </div>
+            </section>
+            <section class="chip pop" id="chip" aria-live="polite">
+              <div class="face">
+                <div class="date"><span id="dnum"></span> · <span id="date"></span></div>
+                <div class="lbl">Today's colour</div>
+                <h1 id="cname"></h1>
+                <p class="hint" id="chint"></p>
+              </div>
+              <div class="tints" id="tints"></div>
+              <div class="code"><span id="cfam"></span><span id="chex"></span></div>
+            </section>
+            <div class="act" id="todo">
+              <ion-button class="colour" id="shoot" expand="block">Take the photo</ion-button>
+              <p class="note" id="todoNote"></p>
+            </div>
+            <div class="act" id="done" hidden>
+              <div class="card">
+                <img class="photo" id="dphoto" alt="Today's find">
+                <div class="in">
+                  <div class="strip" id="dstrip"></div>
+                  <div class="row"><h2 class="grow" id="dtitle">Found it</h2><span class="leaf" id="dleaf" hidden></span></div>
+                  <div class="row" style="flex-wrap:wrap;gap:8px"><span class="score" id="dscore"></span><span class="badge" id="dquick" hidden>Quick find</span></div>
+                  <ion-button id="shareResult" expand="block">Share my result</ion-button>
+                  <ion-button id="toFriends" expand="block" fill="outline">See what friends found</ion-button>
+                  <ion-button id="retake" expand="block" fill="clear" color="medium">Retake</ion-button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ion-content>
+      </div>
+    </ion-tab>
 
-<div class="sheet" id="s-result" role="dialog" aria-modal="true" aria-label="Your photo"><div class="inner" id="result"></div></div>
-<div class="sheet" id="s-fam" role="dialog" aria-modal="true" aria-label="Colour family"><div class="inner">
-  <div class="bar"><h2 id="famTitle"></h2><button class="ghost small" id="famClose">Close</button></div>
-  <div class="pics" id="pics"></div><p class="muted" id="famEmpty" hidden></p>
-</div></div>
-<div class="sheet" id="s-one" role="dialog" aria-modal="true" aria-label="Photo"><div class="inner" id="one"></div></div>
-<div class="sheet" id="s-stats" role="dialog" aria-modal="true" aria-label="Test results"><div class="inner" id="stats"></div></div>
-<div class="toast" id="toast" role="status" hidden></div>
+    <ion-tab tab="friends">
+      <div class="ion-page">
+        <ion-header><ion-toolbar><ion-title>Friends</ion-title></ion-toolbar>
+          <ion-toolbar><ion-segment id="daySeg" value="today"><ion-segment-button value="today"><ion-label>Today</ion-label></ion-segment-button><ion-segment-button value="yesterday"><ion-label>Yesterday</ion-label></ion-segment-button></ion-segment></ion-toolbar>
+        </ion-header>
+        <ion-content>
+          <ion-refresher slot="fixed" id="feedRefresher"><ion-refresher-content></ion-refresher-content></ion-refresher>
+          <div class="wrap"><div class="feed" id="feed" style="margin-top:0"></div></div>
+        </ion-content>
+      </div>
+    </ion-tab>
 
+    <ion-tab tab="journal">
+      <div class="ion-page">
+        <ion-header><ion-toolbar><ion-title>Your colours</ion-title></ion-toolbar></ion-header>
+        <ion-content>
+          <div class="wrap">
+            <p class="muted" id="jcount"></p>
+            <div class="year" id="year"></div>
+            <div class="grid" id="fams"></div>
+          </div>
+        </ion-content>
+      </div>
+    </ion-tab>
+
+    <ion-tab tab="you">
+      <div class="ion-page">
+        <ion-header><ion-toolbar><ion-title>You</ion-title></ion-toolbar></ion-header>
+        <ion-content>
+          <div class="wrap stack">
+            <div class="card"><div class="in">
+              <label class="label" for="nameInput">Your name</label>
+              <div class="row"><ion-input class="field grow" id="nameInput" maxlength="40" fill="solid"></ion-input><ion-button size="small" id="saveName">Save</ion-button></div>
+            </div></div>
+            <div class="card"><div class="in">
+              <span class="label">Your friend code</span>
+              <div class="row"><span class="code-big grow" id="myCode"></span><ion-button size="small" id="shareCode">Invite</ion-button></div>
+              <p class="muted" style="font-size:15px">Anyone with your code or invite link becomes your friend straight away.</p>
+            </div></div>
+            <div class="card"><div class="in">
+              <label class="label" for="codeInput">Add a friend</label>
+              <form class="row" id="addForm"><ion-input class="field grow" id="codeInput" maxlength="6" placeholder="CODE" autocapitalize="characters" fill="solid" style="letter-spacing:3px"></ion-input><ion-button size="small" type="submit">Add</ion-button></form>
+              <ion-list id="friendList" lines="full"></ion-list>
+            </div></div>
+            <div class="card" id="installCard" hidden><div class="in">
+              <h2 style="font-size:20px">Add Dapple to your home screen</h2>
+              <p class="muted" id="installHow"></p>
+              <ion-button id="installBtn" expand="block" hidden>Install Dapple</ion-button>
+            </div></div>
+            <ion-button id="statsBtn" expand="block" fill="outline" hidden>Test results</ion-button>
+            <p class="note" style="font-size:13px">Dapple test version. Photos are only visible to your friends. To delete your account and photos, message the person who invited you.</p>
+          </div>
+        </ion-content>
+      </div>
+    </ion-tab>
+
+    <ion-tab-bar slot="bottom" id="tabBar">
+      <ion-tab-button tab="today"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="currentColor"/></svg><ion-label>Today</ion-label></ion-tab-button>
+      <ion-tab-button tab="friends"><svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8.5" cy="12" r="6"/><circle cx="16" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg><ion-label>Friends</ion-label></ion-tab-button>
+      <ion-tab-button tab="journal"><svg class="tab-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg><ion-label>Journal</ion-label></ion-tab-button>
+      <ion-tab-button tab="you"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="3"/></svg><ion-label>You</ion-label></ion-tab-button>
+    </ion-tab-bar>
+  </ion-tabs>
+
+  <ion-modal id="s-result"><ion-content class="ion-padding"><div class="inner" id="result"></div></ion-content></ion-modal>
+  <ion-modal id="s-fam"><ion-header><ion-toolbar><ion-title id="famTitle"></ion-title><ion-buttons slot="end"><ion-button id="famClose" fill="clear" style="min-height:0">Close</ion-button></ion-buttons></ion-toolbar></ion-header>
+    <ion-content class="ion-padding"><div class="pics" id="pics"></div><p class="muted" id="famEmpty" hidden></p></ion-content></ion-modal>
+  <ion-modal id="s-one"><ion-content class="ion-padding"><div class="inner" id="one"></div></ion-content></ion-modal>
+  <ion-modal id="s-stats"><ion-content class="ion-padding"><div class="inner" id="stats"></div></ion-content></ion-modal>
+</ion-app>
+
+<input type="file" accept="image/*" capture="environment" id="file" hidden>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Keeps the app shell available so Dapple opens quickly and can be installed.
 // Only the app's own files are cached; photos and data always come fresh from the server.
-const CACHE = 'dapple-v15';
+const CACHE = 'dapple-v16';
 const SHELL = ['./', 'index.html', 'app.js', 'colour.js', 'api.js', 'mock.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
